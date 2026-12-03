@@ -66,7 +66,16 @@ Walk-forward backtest: every season from 2014 to 2026 is predicted by models tra
 | Same ranking model, linear only | 55.5% | 67.2% | 1.350 | 0.595 |
 | Grid order (pole sitter wins) | 55.1% | **69.3%** | 1.483 | 0.637 |
 
-On qualifying and on race predictions made before qualifying, the network ties the win-or-not classifier on log-loss (1.543 vs 1.538 and 1.523 vs 1.524) and has the best Brier score. Unlike that classifier, it also predicts the full order and retirements. The calibration chart on the How it works page shows that when it says 30%, it happens about 30% of the time.
+| Qualifying, and the race before qualifying | Favourite right | Top-three / podium places called | Log-loss on the winner (lower is better) | Brier |
+|---|---|---|---|---|
+| **Gridcast**, pole | **40.9%** | 67.4% | 1.531 | 0.719 |
+| Win-or-not classifier, pole | 40.1% | **67.8%** | **1.522** | **0.718** |
+| **Gridcast**, race before qualifying | **43.8%** | **61.4%** | **1.502** | **0.682** |
+| Win-or-not classifier, race before qualifying | 40.9% | **61.4%** | 1.522 | 0.696 |
+
+Lap-time pace (December 2026) took qualifying log-loss from 1.543 to 1.531 and the race before qualifying from 1.523 to 1.502. The simple classifier gets the same new inputs: on qualifying it is still a little ahead on log-loss, while before qualifying the network is now clearly ahead (it used to tie). Unlike that classifier, the network also predicts the full order and retirements. The calibration chart on the How it works page shows that when it says 30%, it happens about 30% of the time.
+
+Before qualifying, the race page now uses the pre-qualifying race model directly. In the backtest it beat the old approach (simulate qualifying, then race from each sampled grid) in 7 of the 9 seasons from 2014 to 2022, so the "race before qualifying" row grades exactly what the page shows.
 
 In 2026 its pre-race favourite won 15 of 22 races, from a model that hadn't seen a single 2026 result. From now on, the live model's last prediction before each race is saved (`backend/models/live_predictions.json`), so every new race also gets an honest before-and-after.
 
