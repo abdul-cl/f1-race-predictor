@@ -16,9 +16,12 @@ const TASKS: Array<{ value: Task; label: string }> = [
 ];
 const BASELINE_NAMES: Record<string, string> = {
   grid: "Grid order (pole sitter wins)",
-  logreg: "Win-or-not classifier (how version 1 worked)",
-  linear: "Same ranking model, linear only",
+  logreg: "Simple win-or-lose model",
+  linear: "Simpler version of Gridcast",
 };
+
+/** The chance a forecast typically gave to whoever actually won (higher is better). */
+const typicalChance = (logloss: number) => Math.exp(-logloss);
 
 export function ModelPage() {
   const report = useModelReport();
@@ -42,8 +45,8 @@ export function ModelPage() {
               any, and for races, the starting grid.
             </p>
             <p>
-              A shared network reads each driver's numbers, then an attention layer lets every driver's prediction depend on who
-              else is in the field. A quick car stuck in traffic is a different story from a quick car with clear air.
+              The network then weighs each driver against everyone else in the field, because a quick car stuck in traffic is a
+              different story from a quick car with clear air.
             </p>
             <p>
               Three outputs come out the other end: how likely each driver is to win, an order for everyone else, and how likely
@@ -70,7 +73,7 @@ export function ModelPage() {
 
             <section className="grid gap-12 lg:grid-cols-2">
               <div>
-                <SectionTitle note="Lower is better. It's the penalty for the probability given to whoever actually won: 0.69 means the winner was a coin flip, 2.3 means a 1-in-10 shot.">
+                <SectionTitle note="The chance each method typically gave the driver who actually won. Higher is better.">
                   Season by season
                 </SectionTitle>
                 <SeasonChart t={r.tasks[task]} />
@@ -94,27 +97,22 @@ export function ModelPage() {
             </section>
 
             <section className="text-asphalt-300">
-              <SectionTitle>Under the bonnet</SectionTitle>
+              <SectionTitle>About the model</SectionTitle>
               <dl className="grid gap-x-10 gap-y-5 text-[0.9375rem] sm:grid-cols-2 lg:grid-cols-3">
-                <Fact k="Training data">
-                  {r.data.events.race} race weekends, {r.data.first_season} to {r.data.latest.season} round {r.data.latest.round}
+                <Fact k="What it learned from">
+                  {r.data.events.race} race weekends, from {r.data.first_season} to round {r.data.latest.round} of {r.data.latest.season}
                 </Fact>
-                <Fact k="Network">
-                  Wide-and-deep set transformer in PyTorch, about {(r.tasks.race.live_model.params / 1000).toFixed(0)}k parameters, an
-                  ensemble of {r.tasks.race.live_model.seeds}
+                <Fact k="How it learns">
+                  From the full finishing order of every race, plus who won and which cars retired
                 </Fact>
-                <Fact k="Loss">Per-driver win log-loss + Plackett-Luce likelihood of the order + retirement log-loss</Fact>
-                <Fact k="No peeking">
-                  Every feature is computed only from sessions that had finished before the one being predicted
-                </Fact>
+                <Fact k="No hindsight">Every prediction uses only results from before that session</Fact>
                 <Fact k="Data">
-                  Jolpica F1 API (results since 1950) and OpenF1 (practice laps since 2023), refreshed after every session
+                  Results and qualifying from the Jolpica F1 API, practice laps from OpenF1, updated after every session
                 </Fact>
                 <Fact k="Last trained">{new Date(r.generated_at).toLocaleDateString(undefined, { dateStyle: "long" })}</Fact>
               </dl>
               <p className="mt-8">
-                The code is open: the features live in <code className="text-paint">backend/app/features.py</code> and the network in{" "}
-                <code className="text-paint">backend/app/ml/model.py</code>. Try it yourself in the{" "}
+                Want to see it react? Line the cars up yourself in the{" "}
                 <Link to="/grid-lab" className="underline underline-offset-2 hover:text-paint">Grid Lab</Link>.
               </p>
             </section>
@@ -144,18 +142,12 @@ function Scoreboard({ t, task }: { t: TaskReport; task: Task }) {
     ...Object.entries(t.baselines).map(([k, v]) => ({ name: BASELINE_NAMES[k] ?? k, m: v.overall, ours: false })),
   ];
   const what = task === "quali" ? "pole" : "the winner";
-  const cols: Array<{ key: "winner_hit" | "winner_logloss" | "podium_overlap" | "brier"; label: string; fmt: (v: number) => string; lower: boolean }> = [
-    { key: "winner_hit", label: `Favourite takes ${what}`, fmt: (v) => pct(v), lower: false },
-    { key: "podium_overlap", label: task === "quali" ? "Top three called" : "Podium places called", fmt: (v) => pct(v), lower: false },
-    { key: "winner_logloss", label: "Log-loss on " + what, fmt: (v) => v.toFixed(3), lower: true },
-    { key: "brier", label: "Brier score", fmt: (v) => v.toFixed(3), lower: true },
+  const cols: Array<{ key: string; label: string; get: (m: TaskReport["overall"]) => number }> = [
+    { key: "hit", label: what === "pole" ? "Favourite takes pole" : "Favourite wins", get: (m) => m.winner_hit },
+    { key: "podium", label: task === "quali" ? "Top three called" : "Podium places called", get: (m) => m.podium_overlap },
+    { key: "chance", label: `Typical chance given to ${what === "pole" ? "the pole sitter" : "the winner"}`, get: (m) => typicalChance(m.winner_logloss) },
   ];
-  const best = Object.fromEntries(
-    cols.map((c) => {
-      const vals = rows.map((r) => r.m[c.key]);
-      return [c.key, c.lower ? Math.min(...vals) : Math.max(...vals)];
-    }),
-  );
+  const best = Object.fromEntries(cols.map((c) => [c.key, Math.max(...rows.map((r) => c.get(r.m)))]));
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[640px] text-left">
@@ -165,7 +157,6 @@ function Scoreboard({ t, task }: { t: TaskReport; task: Task }) {
             {cols.map((c) => (
               <th key={c.key} scope="col" className="pb-3 pl-4 text-right font-medium">
                 {c.label}
-                <span className="block text-xs font-normal text-asphalt-500">{c.lower ? "lower is better" : "higher is better"}</span>
               </th>
             ))}
           </tr>
@@ -175,15 +166,15 @@ function Scoreboard({ t, task }: { t: TaskReport; task: Task }) {
             <tr key={r.name} className="border-t border-asphalt-750">
               <th scope="row" className={`py-3 pr-4 font-medium ${r.ours ? "text-paint" : "text-asphalt-300"}`}>{r.name}</th>
               {cols.map((c) => (
-                <td key={c.key} className={`tnum py-3 pl-4 text-right ${r.m[c.key] === best[c.key] ? "font-semibold text-purple" : ""}`}>
-                  {c.fmt(r.m[c.key])}
+                <td key={c.key} className={`tnum py-3 pl-4 text-right ${c.get(r.m) === best[c.key] ? "font-semibold text-purple" : ""}`}>
+                  {pct(c.get(r.m))}
                 </td>
               ))}
             </tr>
           ))}
         </tbody>
       </table>
-      <p className="mt-3 text-sm text-asphalt-400">Purple marks the best method in each column.</p>
+      <p className="mt-3 text-sm text-asphalt-400">Higher is better in every column. Purple marks the best method in each.</p>
     </div>
   );
 }
@@ -192,21 +183,21 @@ function SeasonChart({ t }: { t: TaskReport }) {
   const seasons = Object.keys(t.seasons).map(Number);
   const series = [
     { id: "gridcast", label: "Gridcast", data: t.seasons },
-    ...Object.entries(t.baselines).filter(([k]) => k !== "linear").map(([k, v]) => ({ id: k, label: k === "grid" ? "Grid order" : "Win-or-not classifier", data: v.seasons })),
+    ...Object.entries(t.baselines).filter(([k]) => k !== "linear").map(([k, v]) => ({ id: k, label: k === "grid" ? "Grid order" : "Simple win-or-lose model", data: v.seasons })),
   ].map((s, i) => ({
     id: s.id,
     label: s.label,
     colour: SERIES[i],
-    points: seasons.filter((y) => s.data[y]).map((y) => ({ x: y, y: s.data[y].winner_logloss })),
+    points: seasons.filter((y) => s.data[y]).map((y) => ({ x: y, y: typicalChance(s.data[y].winner_logloss) })),
   }));
   return (
     <LineChart
       series={series}
       height={300}
       endLabels={false}
-      title="Log-loss on the winner by season, lower is better"
-      yLabel="Log-loss"
-      formatY={(v) => v.toFixed(1)}
+      title="Chance typically given to the eventual winner, by season"
+      yLabel="Chance given to the winner"
+      formatY={(v) => `${Math.round(v * 100)}%`}
       xTick={(y) => `'${String(y).slice(2)}`}
       xLabel={(y) => `${y} season`}
     />
@@ -264,10 +255,9 @@ function Importance({ t }: { t: TaskReport }) {
   return (
     <ul className="space-y-3">
       {rows.map(([k, v], i) => (
-        <li key={k} className="grid grid-cols-[minmax(0,11rem)_1fr_3.5rem] items-center gap-4 text-[0.9375rem]">
+        <li key={k} className="grid grid-cols-[minmax(0,11rem)_1fr] items-center gap-4 text-[0.9375rem]">
           <span className="truncate">{k}</span>
           <ProbBar value={v} max={max} best={i === 0} className="h-2" />
-          <span className="tnum text-right text-sm text-asphalt-400">{v.toFixed(2)}</span>
         </li>
       ))}
     </ul>
@@ -289,13 +279,13 @@ function Limits() {
   );
 }
 
-/** Inputs, the shared encoder + attention, three heads, then 20,000 simulated races. */
+/** Each driver's numbers, compared across the field, three outputs, then 20,000 simulated races. */
 function Diagram() {
   const box = "fill-asphalt-800 stroke-asphalt-600";
   return (
     <figure className="panel p-4 md:p-6">
       <svg viewBox="0 0 560 330" className="w-full" role="img"
-        aria-label="Each driver's 45 inputs go through a shared encoder and an attention layer across the field, into three heads: win chance, finishing order and retirement risk. 20,000 simulated races turn those into probabilities.">
+        aria-label="Each driver's 45 numbers go into the network, which compares every driver with the rest of the field and gives three outputs: win chance, finishing order and retirement risk. 20,000 simulated races turn those into probabilities.">
         <defs>
           <marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
             <path d="M0 0 8 4 0 8z" fill="#8d939d" />
@@ -313,13 +303,13 @@ function Diagram() {
           <path key={i} d={`M130,${38 + i * 46} L168,${110}`} stroke="#6b717c" fill="none" markerEnd="url(#arr)" />
         ))}
         <rect x="170" y="70" width="128" height="80" rx="6" className={box} />
-        <text x="234" y="100" textAnchor="middle" className="fill-paint text-[12px] font-semibold">Shared encoder</text>
-        <text x="234" y="118" textAnchor="middle" className="fill-asphalt-300 text-[11px]">+ attention across</text>
-        <text x="234" y="133" textAnchor="middle" className="fill-asphalt-300 text-[11px]">the whole field</text>
+        <text x="234" y="100" textAnchor="middle" className="fill-paint text-[12px] font-semibold">Neural network</text>
+        <text x="234" y="118" textAnchor="middle" className="fill-asphalt-300 text-[11px]">compares every driver</text>
+        <text x="234" y="133" textAnchor="middle" className="fill-asphalt-300 text-[11px]">with the whole field</text>
         {[
-          { y: 30, t: "Win chance", s: "logistic, capped" },
-          { y: 92, t: "Finishing order", s: "Plackett-Luce" },
-          { y: 154, t: "Retirement risk", s: "per car" },
+          { y: 30, t: "Win chance", s: "for every driver" },
+          { y: 92, t: "Finishing order", s: "behind the winner" },
+          { y: 154, t: "Retirement risk", s: "for every car" },
         ].map((h) => (
           <g key={h.t}>
             <path d={`M300,110 L344,${h.y + 22}`} stroke="#6b717c" fill="none" markerEnd="url(#arr)" />

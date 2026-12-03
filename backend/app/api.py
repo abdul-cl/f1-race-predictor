@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import threading
 import time
 
@@ -17,6 +18,7 @@ from .points import POINTS_SYSTEMS, clinch_status, standings_progression
 from .simulate import simulate_season
 from .store import parse_ts, utcnow
 
+log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api")
 
 
@@ -26,7 +28,8 @@ def _ctx(request: Request):
 
 def _need_models(pred) -> None:
     if not pred.ready:
-        raise HTTPException(503, "Models are not trained yet. Run: python -m app.cli train")
+        log.error("models missing: run python -m app.cli train")
+        raise HTTPException(503, "Predictions aren't available right now")
 
 
 def _check_round(store, season: int, rnd: int) -> None:
@@ -368,7 +371,8 @@ def _power_ranking(store, pred, season: int, entrants: list[tuple[str, str]]):
 def model_report(request: Request):
     _, pred = _ctx(request)
     if not pred.metrics:
-        raise HTTPException(503, "No training report yet. Run: python -m app.cli train")
+        log.error("metrics.json missing: run python -m app.cli train")
+        raise HTTPException(503, "The model report isn't available right now")
     return pred.metrics
 
 

@@ -187,11 +187,15 @@ export function Loading({ label = "Loading" }: { label?: string }) {
 }
 
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
-  const msg = error instanceof ApiError ? error.message : "Something went wrong loading this page.";
-  const notTrained = error instanceof ApiError && error.status === 503;
+  // Visitors only see plain messages; server-side details stay in the server log.
+  const status = error instanceof ApiError ? error.status : -1;
+  const msg =
+    status >= 500 || status === -1
+      ? "Predictions aren't available right now. Please try again in a few minutes."
+      : (error as ApiError).message;
   return (
     <div role="alert" className="panel my-8 max-w-2xl border-l-4 border-l-kerb p-5">
-      <p className="font-semibold">{notTrained ? "The models aren't trained yet" : "This didn't load"}</p>
+      <p className="font-semibold">This didn't load</p>
       <p className="mt-1 text-asphalt-300">{msg}</p>
       {onRetry && (
         <button type="button" className="btn btn-ghost mt-4" onClick={onRetry}>

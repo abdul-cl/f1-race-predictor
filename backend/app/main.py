@@ -110,7 +110,7 @@ def build_app(store: DataStore | None = None, predictor: Predictor | None = None
     @app.exception_handler(Exception)
     async def unexpected(request: Request, exc: Exception):
         log.exception("unhandled error on %s", request.url.path)
-        return JSONResponse(status_code=500, content={"detail": "Internal error (see server log)"})
+        return JSONResponse(status_code=500, content={"detail": "Something went wrong"})
 
     @app.get("/")
     def root():

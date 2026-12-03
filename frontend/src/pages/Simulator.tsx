@@ -144,7 +144,7 @@ function Controls(p: {
             aria-valuetext={`Round ${p.fromRound}${fromRace ? `, ${fromRace.race_name}` : ""}`}
           />
           <span className="flex justify-between text-xs text-asphalt-500">
-            <span>Round 1, nothing has happened</span>
+            <span>Before round 1</span>
             <span>Round {maxFrom}</span>
           </span>
         </label>
@@ -249,9 +249,7 @@ function Results({ r, o }: { r: SimResult; o: SimOptions }) {
             </span>
           )}
         </p>
-        <p className="mt-3 text-sm text-asphalt-400">
-          Model {r.model}, so it never saw how {r.season} turned out. {r.simulated_races.length} races simulated in {(r.elapsed_ms / 1000).toFixed(1)}s.
-        </p>
+        <p className="mt-3 text-sm text-asphalt-400">{r.model}</p>
         {r.points_system !== "actual" && (
           <div className="mt-4 max-w-2xl">
             <Callout tone="pit">

@@ -131,7 +131,7 @@ def test_pre_race_prediction_is_kept_after_the_race(tmp_path, trained):
     pred2 = Predictor(done, models_dir=models)
     after = pred2.predict_race(2029, 6, explain=False)
     assert after["mode"] == "completed"
-    assert "saved before the race" in after["model"]["note"]
+    assert "published before the race" in after["model"]["note"]
     fav = before["drivers"][0]
     same = next(d for d in after["drivers"] if d["driver_id"] == fav["driver_id"])
     assert abs(same["p_win"] - round(fav["p_win"], 4)) < 1e-9

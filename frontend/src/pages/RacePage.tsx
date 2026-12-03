@@ -55,8 +55,7 @@ export function RacePage() {
 
 function ModeNote({ r }: { r: RacePrediction }) {
   const text: Record<string, string> = {
-    pre_quali:
-      "Qualifying hasn't happened yet, so this is a full weekend simulation: 256 qualifying results drawn from the qualifying model, then the race from each of those grids.",
+    pre_quali: "Qualifying hasn't happened yet, so this plays out qualifying first and then the race.",
     post_quali: "Uses the real qualifying order as the starting grid. Grid penalties announced later aren't included until the race result is in.",
     completed: "This race is over. These are the probabilities the model gave before the race, next to what actually happened.",
   };
@@ -64,7 +63,7 @@ function ModeNote({ r }: { r: RacePrediction }) {
     <div className="mb-8 max-w-3xl">
       <Callout tone={r.mode === "completed" ? "purple" : "pit"}>
         {text[r.mode] ?? ""}
-        {r.mode === "completed" && r.model.note && <> Source: {r.model.note}.</>}
+        {r.mode === "completed" && r.model.note && <> {r.model.note}.</>}
       </Callout>
     </div>
   );
@@ -81,7 +80,7 @@ function RaceTable({ r }: { r: RacePrediction }) {
   };
   const done = r.mode === "completed";
   const hasFactors = d.some((x) => x.factors?.length);
-  const gridLabel = r.mode === "pre_quali" ? "Exp. grid" : "Grid";
+  const gridLabel = r.mode === "pre_quali" ? "Likely grid" : "Grid";
 
   return (
     <div className="overflow-x-auto">

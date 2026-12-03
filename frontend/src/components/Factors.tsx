@@ -29,10 +29,7 @@ export function Factors({ factors, max }: { factors: Factor[]; max?: number }) {
               </span>
               <span className="flex h-3 items-center">
                 {up && <span className="h-full rounded-r-[3px] bg-green/80" style={{ width: `${w}%` }} />}
-                <span className="tnum ml-2 text-xs text-asphalt-400">
-                  {up ? "+" : "−"}
-                  {Math.abs(f.value).toFixed(2)}
-                </span>
+                <span className="sr-only">{up ? "helps" : "holds back"}</span>
               </span>
             </li>
           );

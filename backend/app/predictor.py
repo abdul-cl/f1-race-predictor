@@ -137,8 +137,9 @@ class Predictor:
             self.walkforward[key] = Ensemble.load(p) if p.exists() else None
         ens = self.walkforward[key]
         if ens is not None:
-            return ens, f"trained on {config.FIRST_SEASON}-{season - 1} only"
-        return self.live[task], "live model"
+            return ens, (f"Played out by a version of the model trained only on {config.FIRST_SEASON} to {season - 1} "
+                         f"races, so it never saw how {season} turned out.")
+        return self.live[task], "Played out by the model trained on every race so far."
 
     # ------------------------------------------------------------ helpers
     def history(self, season: int, rnd: int) -> History:
@@ -283,7 +284,7 @@ class Predictor:
                 out["mode"] = "completed"
                 if kind == "live":
                     out["model"] = {"task": "race", "out_of_sample": True,
-                                    "note": f"the live model's prediction, saved before the race ({record.get('mode')})"}
+                                    "note": "These are the odds published before the race started"}
                 return self.cache.put(key, out)
 
         entrants = self.lineup(season, rnd)
@@ -442,7 +443,7 @@ class Predictor:
             rows.append(row)
         key = "p_win" if task == "race" else "p_pole"
         rows.sort(key=lambda r: -r[key])
-        model_season = f"trained on {config.FIRST_SEASON}-{season - 1}, never saw {season}"
+        model_season = f"They come from a version of the model that had never seen a {season} result"
         return {**meta, "drivers": rows, "model": {"task": task, "note": model_season, "out_of_sample": True},
                 "generated_at": utcnow().isoformat()}
 

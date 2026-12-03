@@ -18,7 +18,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
     });
   } catch {
-    throw new ApiError(0, "Can't reach the Gridcast API. Is the backend running on port 8000?");
+    throw new ApiError(0, "Can't reach Gridcast right now. Check your connection and try again.");
   }
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new ApiError(res.status, (body as { detail?: string }).detail ?? `Request failed (${res.status})`);

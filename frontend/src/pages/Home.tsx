@@ -66,8 +66,8 @@ function Hero({ o, race }: { o: Overview; race?: RacePrediction }) {
           <p className="mt-4 max-w-xl text-asphalt-300">
             {post
               ? "Qualifying is done, so this uses the real starting grid."
-              : "Qualifying hasn't happened yet, so the model plays out qualifying first and races from 256 possible grids. The grid shown is the order it expects."}{" "}
-            Every number updates as new sessions finish.
+              : "Qualifying hasn't happened yet, so this is the grid the model expects."}{" "}
+            Every number updates as each session finishes.
           </p>
 
           <div className="mt-8 flex flex-wrap gap-3">
@@ -233,7 +233,7 @@ function TrackRecord({ o }: { o: Overview }) {
   return (
     <section className="grid gap-10 md:grid-cols-[1fr_1.1fr] md:items-center">
       <div>
-        <SectionTitle>Is it any good?</SectionTitle>
+        <SectionTitle>Track record</SectionTitle>
         <p className="text-lg text-asphalt-300">
           Every race since 2014 was predicted by a model trained only on earlier seasons, the way it would have run live.
           Across {m.events} races its favourite won {pct(m.winner_hit)} of the time
