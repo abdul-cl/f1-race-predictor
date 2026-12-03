@@ -1,0 +1,202 @@
+import { Link, useNavigate, useParams } from "react-router";
+
+import { LineChart, SERIES } from "../components/LineChart";
+import { DriverTag, ErrorState, Headshot, Loading, Page, PageHeader, ProbBar, SectionTitle, Select, TeamStripe } from "../components/ui";
+import type { Championship as Champ, StandingDriver } from "../lib/api";
+import { argmax, pct, points, shortRaceName } from "../lib/format";
+import { useChampionship, useSeason, useSeasons } from "../lib/queries";
+
+export function Championship() {
+  const params = useParams();
+  const navigate = useNavigate();
+  const seasons = useSeasons();
+  const season = params.season ? Number(params.season) : seasons.data?.current;
+  const champ = useChampionship(season);
+  const sched = useSeason(season);
+
+  if (!season) return <Page>{seasons.error ? <ErrorState error={seasons.error} /> : <Loading />}</Page>;
+  const c = champ.data;
+  const isCurrent = season === seasons.data?.current;
+  const raceNames = Object.fromEntries((sched.data?.races ?? []).map((r) => [r.round, shortRaceName(r.race_name)]));
+
+  return (
+    <Page>
+      <PageHeader
+        title={`${season} championship`}
+        aside={
+          <Select label="Season" value={season} onChange={(v) => navigate(`/championship/${v}`)}>
+            {(seasons.data?.seasons ?? [season]).slice().reverse().map((s) => (
+              <option key={s} value={s}>{s}</option>
+            ))}
+          </Select>
+        }
+      />
+      {champ.error && <ErrorState error={champ.error} onRetry={() => champ.refetch()} />}
+      {!c && !champ.error && <Loading label="Adding up the points" />}
+      {c && (
+        <div className="space-y-16">
+          {c.clinch.drivers ? <Closed c={c} isCurrent={isCurrent} /> : <LiveOdds c={c} />}
+          <div className="grid gap-12 lg:grid-cols-[1.4fr_1fr]">
+            <DriverStandings c={c} />
+            <TeamStandings c={c} />
+          </div>
+          <Progress c={c} raceNames={raceNames} />
+        </div>
+      )}
+    </Page>
+  );
+}
+
+/** The title is mathematically decided: predictions are closed, the simulator is open. */
+function Closed({ c, isCurrent }: { c: Champ; isCurrent: boolean }) {
+  const d = c.clinch.drivers!;
+  const champ = c.standings.drivers.find((x) => x.driver_id === d.winner);
+  const spare = d.races_to_spare;
+  const [first, second] = c.standings.drivers;
+  const gapNow = first && second ? first.points - second.points : d.margin;
+  const left = c.rounds_total - c.rounds_done;
+  return (
+    <section aria-labelledby="closed-title" className="panel overflow-hidden">
+      <div
+        aria-hidden="true"
+        className="h-5"
+        style={{
+          backgroundImage: "conic-gradient(#f1f0ea 25%, #1f2125 0 50%, #f1f0ea 0 75%, #1f2125 0)",
+          backgroundSize: "20px 20px",
+        }}
+      />
+      <div className="grid gap-10 p-6 md:grid-cols-[auto_1fr] md:p-10">
+        {champ && <Headshot driver={champ} size={128} />}
+        <div>
+          <p className="inline-flex items-center gap-2 rounded-full border border-kerb/60 px-3 py-1 text-sm text-kerb">
+            <span className="h-1.5 w-1.5 rounded-full bg-kerb" aria-hidden="true" />
+            {isCurrent ? "Title predictions are closed for this season" : "Season complete"}
+          </p>
+          <h2 id="closed-title" className="display mt-5 text-4xl md:text-6xl">
+            {d.winner_name} {isCurrent ? "has already won it" : `won the ${c.season} title`}
+          </h2>
+          <p className="mt-4 max-w-2xl text-lg text-asphalt-300">
+            {spare > 0
+              ? `It was settled at the ${d.clinched_at}, with ${spare} ${spare === 1 ? "race" : "races"} still to run. `
+              : `It went down to the final round, the ${d.clinched_at}. `}
+            {left > 0
+              ? `${first?.name} is ${points(gapNow)} points clear of ${second?.name} with ${left} ${left === 1 ? "race" : "races"} left, more than anyone can still score.`
+              : `${first?.name} finished ${points(gapNow)} points ahead of ${second?.name}.`}
+          </p>
+
+          <div className="mt-8 border-t border-asphalt-700 pt-8">
+            <h3 className="text-xl font-bold" style={{ fontStretch: "112%" }}>
+              {isCurrent ? "There's nothing left to predict, but you're free to try our simulator" : "Want to see how else it could have gone?"}
+            </h3>
+            <p className="mt-2 max-w-2xl text-asphalt-300">
+              Rewind any season since 2014 to any round, change the points system or a team's pace, and let the model play
+              out the rest of the year thousands of times.{" "}
+              {isCurrent && "Start it from the summer break and see how likely this title really was."}
+            </p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link to={`/simulator?season=${c.season}`} className="btn btn-primary">Open the season simulator</Link>
+              {isCurrent && <Link to="/race" className="btn btn-ghost">Predict the next race instead</Link>}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function LiveOdds({ c }: { c: Champ }) {
+  const odds = c.live_odds;
+  if (!odds) return null;
+  const best = argmax(odds.drivers.map((d) => d.p_title));
+  return (
+    <section>
+      <SectionTitle note={`From ${odds.n_sims.toLocaleString()} simulations of the remaining races, starting at round ${odds.from_round}.`}>
+        Who wins the title
+      </SectionTitle>
+      <ul className="max-w-3xl space-y-3">
+        {odds.drivers.filter((d) => d.p_title >= 0.001).map((d, i) => (
+          <li key={d.driver_id} className="grid grid-cols-[minmax(0,14rem)_1fr_4rem] items-center gap-4">
+            <DriverTag driver={d} />
+            <ProbBar value={d.p_title} best={i === best} className="h-2" />
+            <span className={`tnum text-right font-semibold ${i === best ? "text-purple" : ""}`}>{pct(d.p_title)}</span>
+          </li>
+        ))}
+      </ul>
+      <Link to={`/simulator?season=${c.season}`} className="btn btn-ghost mt-6">Change the assumptions in the simulator</Link>
+    </section>
+  );
+}
+
+function DriverStandings({ c }: { c: Champ }) {
+  return (
+    <section>
+      <SectionTitle note={`After ${c.rounds_done} of ${c.rounds_total} rounds.`}>Drivers</SectionTitle>
+      <table className="w-full text-left">
+        <thead>
+          <tr className="text-sm text-asphalt-400">
+            <th scope="col" className="w-10 pb-2 font-medium">Pos</th>
+            <th scope="col" className="pb-2 font-medium">Driver</th>
+            <th scope="col" className="pb-2 text-right font-medium">Wins</th>
+            <th scope="col" className="hidden pb-2 text-right font-medium sm:table-cell">Podiums</th>
+            <th scope="col" className="pb-2 text-right font-medium">Points</th>
+          </tr>
+        </thead>
+        <tbody>
+          {c.standings.drivers.map((d: StandingDriver, i) => (
+            <tr key={d.driver_id} className="border-t border-asphalt-750">
+              <td className="tnum py-2.5 text-asphalt-400">{i + 1}</td>
+              <td className="py-2.5"><DriverTag driver={d} showTeam={false} /></td>
+              <td className="tnum py-2.5 text-right">{d.wins || ""}</td>
+              <td className="tnum hidden py-2.5 text-right sm:table-cell">{d.podiums || ""}</td>
+              <td className={`tnum py-2.5 text-right font-semibold ${i === 0 ? "text-purple" : ""}`}>{points(d.points)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+function TeamStandings({ c }: { c: Champ }) {
+  const max = Math.max(1, ...c.standings.constructors.map((t) => t.points));
+  return (
+    <section>
+      <SectionTitle note={c.clinch.constructors ? "Decided." : undefined}>Constructors</SectionTitle>
+      <ol className="space-y-3">
+        {c.standings.constructors.map((t, i) => (
+          <li key={t.id} className="grid grid-cols-[1.5rem_minmax(0,9rem)_1fr_3.5rem] items-center gap-3">
+            <span className="tnum text-asphalt-400">{i + 1}</span>
+            <span className="flex items-center gap-2 truncate">
+              <TeamStripe colour={t.colour} className="h-5" />
+              <span className="truncate font-medium">{t.name}</span>
+            </span>
+            <ProbBar value={t.points} max={max} best={i === 0} />
+            <span className="tnum text-right font-semibold">{points(t.points)}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function Progress({ c, raceNames }: { c: Champ; raceNames: Record<number, string> }) {
+  const top = c.standings.drivers.slice(0, 6);
+  const series = top.map((d, i) => ({
+    id: d.driver_id,
+    label: d.code,
+    colour: SERIES[i],
+    points: c.standings.progression.progression.map((p) => ({ x: p.round, y: p.drivers[d.driver_id] ?? 0 })),
+  }));
+  return (
+    <section>
+      <SectionTitle note="Points after each round for the top six. Hover for the totals.">How the title fight unfolded</SectionTitle>
+      <LineChart
+        series={series}
+        title={`${c.season} championship points by round, top six drivers`}
+        yLabel="Points"
+        xTick={(r) => `R${r}`}
+        xLabel={(r) => `Round ${r}${raceNames[r] ? `, ${raceNames[r]}` : ""}`}
+      />
+    </section>
+  );
+}

@@ -1,0 +1,121 @@
+"""FastAPI app: wiring, CORS, JSON errors and the background data refresh.
+
+Run:  uvicorn app.main:app --reload --port 8000   (from the backend/ folder)
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import os
+import threading
+from contextlib import asynccontextmanager
+from datetime import timedelta
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import JSONResponse
+
+from . import __version__, config
+from .api import router
+from .predictor import Predictor
+from .store import DataStore, parse_ts, utcnow
+
+log = logging.getLogger("gridcast")
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+
+
+def _session_ended_since(store: DataStore, since) -> bool:
+    """Did any session of a race weekend finish since the last refresh?"""
+    now = utcnow()
+    for r in store.races.itertuples():
+        for col in ("fp1", "fp2", "fp3", "sprint_quali", "sprint", "quali", "race_start"):
+            t = parse_ts(getattr(r, col))
+            if t is None:
+                continue
+            end = t + timedelta(hours=3 if col == "race_start" else 1.5)
+            if since < end <= now:
+                return True
+    return False
+
+
+def build_app(store: DataStore | None = None, predictor: Predictor | None = None,
+              background: bool = True) -> FastAPI:
+    store = store or DataStore()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        if app.state.store.races.empty:
+            app.state.store.load()
+        if app.state.predictor is None:
+            app.state.predictor = Predictor(app.state.store)
+        task = None
+        if background and config.REFRESH_INTERVAL_MIN > 0:
+            task = asyncio.create_task(refresh_loop(app))
+        log.info("Gridcast %s ready: %s races, models %s", __version__, len(app.state.store.races),
+                 "ready" if app.state.predictor.ready else "MISSING (python -m app.cli train)")
+        yield
+        if task:
+            task.cancel()
+
+    app = FastAPI(title="Gridcast API", version=__version__, lifespan=lifespan,
+                  docs_url=None if os.environ.get("GRIDCAST_DISABLE_DOCS") else "/docs")
+    app.state.store = store
+    app.state.predictor = predictor
+    app.state.refreshing = False
+    app.state.admin_key = os.environ.get("GRIDCAST_ADMIN_KEY")
+
+    def run_refresh() -> None:
+        if app.state.refreshing:
+            return
+        app.state.refreshing = True
+        try:
+            report = app.state.store.refresh()
+            app.state.store.save()
+            log.info("refresh done: %s", report)
+            # re-run the next race so its saved pre-race prediction includes the latest session
+            nxt = app.state.store.next_race()
+            if nxt and app.state.predictor and app.state.predictor.ready:
+                app.state.predictor.predict_race(int(nxt["season"]), int(nxt["round"]), explain=False)
+        except Exception as exc:
+            log.warning("refresh failed: %s", exc)
+        finally:
+            app.state.refreshing = False
+
+    app.state.run_refresh = run_refresh
+
+    async def refresh_loop(app: FastAPI) -> None:
+        await asyncio.sleep(5)
+        while True:
+            last = parse_ts(app.state.store.meta.get("last_refresh"))
+            stale = last is None or utcnow() - last > timedelta(hours=12)
+            if stale or _session_ended_since(app.state.store, last):
+                await asyncio.to_thread(run_refresh)
+            await asyncio.sleep(config.REFRESH_INTERVAL_MIN * 60)
+
+    app.add_middleware(GZipMiddleware, minimum_size=1000)
+    app.add_middleware(CORSMiddleware, allow_origins=config.ALLOWED_ORIGINS,
+                       allow_origin_regex=os.environ.get("GRIDCAST_ALLOWED_ORIGIN_REGEX"),
+                       allow_methods=["GET", "POST"], allow_headers=["Content-Type", "X-Admin-Key"])
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request: Request, exc: RequestValidationError):
+        msg = "; ".join(f"{'.'.join(str(p) for p in e['loc'][1:])}: {e['msg']}" for e in exc.errors())
+        return JSONResponse(status_code=422, content={"detail": msg or "Invalid request"})
+
+    @app.exception_handler(Exception)
+    async def unexpected(request: Request, exc: Exception):
+        log.exception("unhandled error on %s", request.url.path)
+        return JSONResponse(status_code=500, content={"detail": "Internal error (see server log)"})
+
+    @app.get("/")
+    def root():
+        return {"name": "Gridcast API", "version": __version__, "docs": "/docs"}
+
+    app.include_router(router)
+    return app
+
+
+app = build_app()

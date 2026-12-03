@@ -1,0 +1,46 @@
+"""Paths, data ranges and settings. Every setting can be overridden with an env var."""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+
+DATA_DIR = Path(os.environ.get("GRIDCAST_DATA_DIR", BACKEND_DIR / "data"))
+SNAPSHOT_DIR = DATA_DIR / "snapshot"   # normalized CSV tables, committed to git
+CACHE_DIR = DATA_DIR / "cache"         # raw API responses, git-ignored
+MODELS_DIR = Path(os.environ.get("GRIDCAST_MODELS_DIR", BACKEND_DIR / "models"))
+
+# History used for features and training. 2010 is the start of today's 25-18-15 points system.
+FIRST_SEASON = int(os.environ.get("GRIDCAST_FIRST_SEASON", "2010"))
+# First season we report out-of-sample (walk-forward) results for.
+FIRST_EVAL_SEASON = int(os.environ.get("GRIDCAST_FIRST_EVAL_SEASON", "2014"))
+# OpenF1 has session-level data (practice laps, team colours) from 2023 on.
+OPENF1_FIRST_SEASON = 2023
+
+JOLPICA_BASE = "https://api.jolpi.ca/ergast/f1"
+OPENF1_BASE = "https://api.openf1.org/v1"
+# Jolpica asks clients for an app name + version; keep it generic.
+USER_AGENT = "f1-predictor-client/2.0"
+
+# Background refresh of the current season (minutes, 0 = off).
+REFRESH_INTERVAL_MIN = int(os.environ.get("GRIDCAST_REFRESH_MIN", "60"))
+# Fetch OpenF1 practice laps during refreshes (slow: the free tier allows 30 requests a minute).
+OPENF1_ENABLED = os.environ.get("GRIDCAST_OPENF1", "1") != "0"
+
+ALLOWED_ORIGINS = [
+    o.strip()
+    for o in os.environ.get(
+        "GRIDCAST_ALLOWED_ORIGINS",
+        "http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173",
+    ).split(",")
+    if o.strip()
+]
+
+# Monte Carlo sizes
+RACE_SAMPLES = int(os.environ.get("GRIDCAST_RACE_SAMPLES", "20000"))
+SIM_MAX = 20000
+
+# Seasons that started a new set of technical regulations: carry-over form is weaker.
+NEW_REGULATION_SEASONS = {2014, 2017, 2022, 2026}

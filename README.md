@@ -1,0 +1,126 @@
+# Gridcast: F1 race predictions
+
+Gridcast predicts Formula 1 qualifying and races with a PyTorch ranking network trained on every Grand Prix weekend since 2010. It pulls live data from the [Jolpica F1 API](https://github.com/jolpica/jolpica-f1) and [OpenF1](https://openf1.org), so predictions update after every session.
+
+![Home page: the next race with each driver's chance to win, shown on the expected starting grid](docs/screenshots/home.png)
+
+## What it does
+
+| Page | What you get |
+|---|---|
+| **Home** | The next race on a painted starting grid with every driver's chance to win, last race's call against the result, and the season race by race. |
+| **Race** | Win, podium, points and retirement odds for every driver, the full finishing-position distribution, and per-driver explanations. Before qualifying, it simulates qualifying first and races from 256 possible grids. Past races show the pre-race odds next to what happened. |
+| **Qualifying** | Pole, top-three and Q3 odds, sharpened by this weekend's practice pace once there is any. |
+| **Grid Lab** | Drag the cars into any starting order (or send one to the pit lane), pick a circuit and race conditions, and the race re-simulates 20,000 times as you drag. |
+| **Championship** | Standings, points progression and live title odds. Once the title is mathematically decided (as 2026 is: Antonelli clinched it in Mexico City with four races to spare), predictions close and it points you to the simulator. |
+| **Season simulator** | Rewind any season since 2014 to any round and replay the rest thousands of times. Try other points systems, team pace adjustments and more chaotic races. For past seasons it uses a model that never saw that season. |
+| **Drivers** | Season stats, form at every round, teammate head-to-heads, and the model's current ranking. |
+| **How it works** | The architecture, the walk-forward backtest against baselines, a calibration chart and feature importance. |
+
+| Grid Lab | Title predictions closed for 2026 |
+|---|---|
+| ![Grid Lab: draggable starting grid and live predicted result](docs/screenshots/grid-lab.png) | ![Championship page: Antonelli has already won, try the simulator](docs/screenshots/championship-closed.png) |
+
+| A finished race: odds before, result after | Simulator: 2021 from round 11 |
+|---|---|
+| ![Race page for the Qatar GP with predictions and results](docs/screenshots/race-prediction.png) | ![Simulator replaying 2021 from the Hungarian GP](docs/screenshots/simulator.png) |
+
+## The model
+
+**Inputs.** Each driver in a session gets about 45 features, all computed only from sessions that finished earlier:
+
+- recent race and qualifying form (exponentially weighted), points, wins and podiums
+- retirement rate, positions gained, and the gap to their teammate
+- the car's recent pace and reliability, followed through rebrands (Toro Rosso to AlphaTauri to RB, Sauber to Audi)
+- the driver's and team's record at this circuit, and how much the grid decides races there
+- practice pace (best lap and long-run pace, 2023 onwards), sprint results, and for races the grid and qualifying gap
+- season context: round, regulation resets in 2014, 2017, 2022 and 2026, and championship position
+
+**Network** (`backend/app/ml/model.py`). This is a wide-and-deep set transformer. A linear "wide" path carries the main effects. A deep path (an MLP encoder plus self-attention across the field, with no positional encoding, so drivers are a set rather than a sequence) learns the interactions, starting from zero. It has three heads:
+
+- **Win chance.** A per-driver logistic output with P(win) = σ(uᵢ) / Σⱼ σ(uⱼ). Its ceiling stops the model calling anyone a 99% certainty after a dominant season; a plain softmax was badly overconfident going into 2024.
+- **Finishing order.** A Plackett-Luce likelihood over everyone behind the winner.
+- **Retirement risk.** One probability per car.
+
+The live model is an ensemble of 5 networks (about 13k parameters each), with temperatures calibrated on held-out weekends.
+
+**From scores to odds** (`backend/app/ml/sampling.py`). 20,000 races are drawn with the Gumbel-max trick, which turns the three outputs into win, podium, points, every finishing position and expected points. The season simulator does the same for every remaining race, adding a random walk in team and driver pace so that distant races are less certain.
+
+**Explanations.** Integrated gradients against the field-average driver, grouped into plain factors such as "Starting grid", "Car performance" and "Driver form".
+
+### How well it works
+
+Walk-forward backtest: every season from 2014 to 2026 is predicted by models trained only on earlier seasons, giving 274 races and 274 qualifying sessions they had never seen.
+
+| Race, from the grid | Favourite wins | Podium places called | Log-loss on the winner (lower is better) | Brier |
+|---|---|---|---|---|
+| **Gridcast** | **57.7%** | 67.4% | **1.221** | **0.581** |
+| Win-or-not classifier (version 1's approach) | 56.6% | 68.0% | 1.259 | 0.594 |
+| Same ranking model, linear only | 55.5% | 67.2% | 1.350 | 0.595 |
+| Grid order (pole sitter wins) | 55.1% | **69.3%** | 1.483 | 0.637 |
+
+On qualifying and on race predictions made before qualifying, the network ties the win-or-not classifier on log-loss (1.543 vs 1.538 and 1.523 vs 1.524) and has the best Brier score. Unlike that classifier, it also predicts the full order and retirements. The calibration chart on the How it works page shows that when it says 30%, it happens about 30% of the time.
+
+In 2026 its pre-race favourite won 15 of 22 races, from a model that hadn't seen a single 2026 result. From now on, the live model's last prediction before each race is saved (`backend/models/live_predictions.json`), so every new race also gets an honest before-and-after.
+
+## Running it
+
+You need Python 3.12+ (developed on 3.15 with PyTorch 2.15) and Node 20+.
+
+```bash
+# API: http://localhost:8000 (docs at /docs)
+cd backend
+python -m venv .venv
+.venv/Scripts/activate          # Windows; use `source .venv/bin/activate` on macOS/Linux
+pip install -r requirements.txt
+uvicorn app.main:app --port 8000
+```
+
+```bash
+# Website: http://localhost:5173 (proxies /api to port 8000)
+cd frontend
+npm install
+npm run dev
+```
+
+The repo ships with a data snapshot (`backend/data/snapshot/`) and trained models (`backend/models/`), so both run immediately and offline.
+
+### Keeping it fresh
+
+```bash
+cd backend
+python -m app.cli refresh              # new results + practice laps (the API also does this by itself after each session)
+python -m app.cli train --live-only    # retrain the live models on the latest results (~1 min)
+python -m app.cli train                # full walk-forward backtest 2014-2026 + live models (~10 min on a laptop CPU)
+python -m pytest                       # 25 tests, no network needed
+```
+
+Optional settings (environment variables): `GRIDCAST_REFRESH_MIN` (background refresh interval, default 60, `0` = off), `GRIDCAST_OPENF1=0` (skip practice data), `GRIDCAST_ALLOWED_ORIGINS` (CORS for a deployed site), `GRIDCAST_ADMIN_KEY` (protects `POST /api/admin/refresh`), and `VITE_API_URL` (the API location for a production frontend build).
+
+## Project layout
+
+```
+backend/
+  app/
+    sources/      Jolpica + OpenF1 clients: on-disk cache, rate limits, retries
+    store.py      tidy tables (races, results, qualifying, sprints, practice pace) + refresh
+    features.py   leak-free feature engineering (the History walk)
+    ml/           RankNet, losses, training + walk-forward backtest, ensembles, Monte Carlo
+    predictor.py  race / qualifying / Grid Lab predictions and explanations
+    simulate.py   the season simulator
+    points.py     points systems by era, standings, "is the title decided?"
+    api.py        HTTP endpoints;  main.py: app, CORS, background refresh
+  data/snapshot/  committed data snapshot
+  models/         trained models, metrics.json, out-of-sample predictions
+  tests/          pytest suite on a synthetic championship
+frontend/         React 19 + TypeScript + Tailwind 4 + TanStack Query + dnd-kit + d3
+legacy/           version 1 (CSV data + Random Forest), kept for reference
+```
+
+## What changed from version 1
+
+Version 1 trained a Random Forest on CSV files to answer one question: will this driver win? Its data script sorted races alphabetically, so Abu Dhabi counted as the first race of every season and the "points before this race" features contained future results. That made its accuracy look better than it was. Version 2 rebuilds the data pipeline on live APIs, computes every feature strictly in date order (a test checks this), predicts the whole order rather than a yes/no, and is judged only on seasons it never saw.
+
+## Credits
+
+Data from the Jolpica F1 API and OpenF1. Gridcast is an unofficial fan project and is not associated in any way with the Formula 1 companies. F1, FORMULA ONE and related marks are trademarks of Formula One Licensing B.V.

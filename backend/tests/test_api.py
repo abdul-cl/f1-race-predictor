@@ -1,0 +1,150 @@
+import numpy as np
+import pytest
+from fastapi.testclient import TestClient
+
+from app.main import build_app
+from app.predictor import Predictor
+from app.simulate import simulate_season
+from tests.conftest import make_store
+
+
+@pytest.fixture
+def client(tmp_path, trained):
+    st = make_store(tmp_path)
+    pred = Predictor(st, models_dir=trained)
+    app = build_app(st, pred, background=False)
+    with TestClient(app) as c:
+        yield c
+
+
+def test_health_and_seasons(client):
+    h = client.get("/api/health").json()
+    assert h["status"] == "ok" and h["models_ready"]
+    s = client.get("/api/seasons").json()
+    assert s["seasons"] == [2027, 2028, 2029]
+
+
+def test_next_race_prediction_pre_quali_and_probabilities(client):
+    nxt = client.get("/api/next").json()["next"]
+    assert (nxt["season"], nxt["round"]) == (2029, 6)
+    r = client.get("/api/race/2029/6").json()
+    assert r["mode"] in ("pre_quali", "post_quali")
+    p_win = sum(d["p_win"] for d in r["drivers"])
+    assert abs(p_win - 1) < 1e-6
+    assert all(len(d["dist"]) == len(r["drivers"]) for d in r["drivers"])
+    q = client.get("/api/quali/2029/6").json()
+    assert abs(sum(d["p_pole"] for d in q["drivers"]) - 1) < 1e-6
+
+
+def _grid_only_model(pred):
+    """Hand-set weights: the score depends only on the grid slot (front = better)."""
+    import torch
+
+    from app.features import TASK_FEATURES
+
+    ens = pred.live["race"]
+    gi = TASK_FEATURES["race"].index("grid_norm")
+    with torch.no_grad():
+        for m in ens.models:
+            for p in m.head[-1].parameters():
+                p.zero_()
+            m.wide.weight.zero_()
+            m.wide.bias.zero_()
+            m.wide.weight[0, gi] = -4.0
+            m.wide.weight[1, gi] = -4.0
+    ens.temperature = ens.win_temperature = 1.0
+    pred.cache = type(pred.cache)(128)
+
+
+def test_grid_lab_respects_the_grid(client):
+    _grid_only_model(client.app.state.predictor)
+    opts = client.get("/api/grid-lab/options").json()
+    ids = opts["default_grid"]
+    grid = [{"driver_id": d, "position": i + 1} for i, d in enumerate(ids)]
+    a = client.post("/api/grid-lab", json={"circuit_id": "north", "grid": grid}).json()
+    rev = [{"driver_id": d, "position": len(ids) - i} for i, d in enumerate(ids)]
+    b = client.post("/api/grid-lab", json={"circuit_id": "north", "grid": rev}).json()
+    pole_a = next(d for d in a["drivers"] if d["driver_id"] == ids[0])
+    pole_b = next(d for d in b["drivers"] if d["driver_id"] == ids[0])
+    assert pole_a["exp_pos"] < pole_b["exp_pos"]  # starting at the back hurts
+    assert "factors" in a["drivers"][0]
+
+
+def test_grid_lab_rejects_duplicate_slots(client):
+    bad = [{"driver_id": "a1", "position": 1}, {"driver_id": "a2", "position": 1}]
+    r = client.post("/api/grid-lab", json={"circuit_id": "north", "grid": bad})
+    assert r.status_code == 422
+    assert "same grid slot" in r.json()["detail"]
+
+
+def test_championship_and_simulator(client):
+    c = client.get("/api/championship/2028").json()
+    assert c["standings"]["drivers"][0]["points"] >= c["standings"]["drivers"][1]["points"]
+    live = client.get("/api/championship/2029").json()
+    assert "clinch" in live
+    opts = client.get("/api/simulate/options/2029").json()
+    assert opts["last_completed_round"] == 5
+    sim = client.post("/api/simulate", json={"season": 2029, "from_round": 3, "n_sims": 2000}).json()
+    assert abs(sum(d["p_title"] for d in sim["drivers"]) - 1) < 1e-6
+    assert abs(sum(t["p_title"] for t in sim["constructors"]) - 1) < 1e-6
+    assert sim["from_round"] == 3 and len(sim["simulated_races"]) == 4
+
+
+def test_simulator_from_the_end_returns_the_real_champion(tmp_path, trained):
+    st = make_store(tmp_path, upcoming_last=0)
+    pred = Predictor(st, models_dir=trained)
+    sim = simulate_season(pred, 2028, from_round=6, n_sims=1000)
+    assert sim["actual"] is not None
+    assert len(sim["simulated_races"]) == 1
+    # one race left: whoever leads on points going into it is the favourite
+    leader = max(sim["drivers"], key=lambda d: d["points_now"])
+    assert sim["drivers"][0]["driver_id"] == leader["driver_id"]
+    assert all(d["pct"][0] >= d["points_now"] for d in sim["drivers"])  # points never go down
+
+
+def test_alternative_points_system(client):
+    sim = client.post("/api/simulate", json={"season": 2028, "from_round": 1, "n_sims": 1000,
+                                             "points_system": "winner_takes_all"}).json()
+    assert sim["points_system"] == "winner_takes_all"
+    assert all(d["pct"][4] <= 6 for d in sim["drivers"])  # at most 6 wins in 6 races
+    bad = client.post("/api/simulate", json={"season": 2028, "points_system": "nonsense"})
+    assert bad.status_code == 422
+
+
+def test_drivers_and_overview(client):
+    d = client.get("/api/drivers/2029").json()
+    assert len(d["drivers"]) == 8
+    assert d["power_ranking"] is not None
+    o = client.get("/api/overview").json()
+    assert o["next"]["round"] == 6
+    assert o["last"]["round"] == 5
+
+
+def test_pre_race_prediction_is_kept_after_the_race(tmp_path, trained):
+    """A prediction made before the race is shown next to the result once the race is run."""
+    import shutil
+
+    models = tmp_path / "models"
+    shutil.copytree(trained, models)
+    st = make_store(tmp_path)  # round 6 of 2029 not raced yet (its date is in the future)
+    pred = Predictor(st, models_dir=models)
+    before = pred.predict_race(2029, 6, explain=False)
+    assert before["mode"] in ("pre_quali", "post_quali")
+    assert "2029-6" in pred.frozen and (models / "live_predictions.json").exists()
+
+    done = make_store(tmp_path / "after", upcoming_last=0)  # now the race has happened
+    pred2 = Predictor(done, models_dir=models)
+    after = pred2.predict_race(2029, 6, explain=False)
+    assert after["mode"] == "completed"
+    assert "saved before the race" in after["model"]["note"]
+    fav = before["drivers"][0]
+    same = next(d for d in after["drivers"] if d["driver_id"] == fav["driver_id"])
+    assert abs(same["p_win"] - round(fav["p_win"], 4)) < 1e-9
+    assert any(d["actual_pos"] == 1 for d in after["drivers"])
+
+
+def test_errors_are_json(client):
+    r = client.get("/api/race/1999/1")
+    assert r.status_code == 404 and "detail" in r.json()
+    r = client.post("/api/simulate", json={"season": "x"})
+    assert r.status_code == 422 and "detail" in r.json()

@@ -1,0 +1,87 @@
+driver_id,code,permanent_number,given_name,family_name,dob,nationality
+yamamoto,YAM,,Sakon,Yamamoto,1982-07-09,Japanese
+grassi,DIG,,Lucas,di Grassi,1984-08-11,Brazilian
+klien,KLI,,Christian,Klien,1983-02-07,Austrian
+chandhok,CHA,,Karun,Chandhok,1984-01-19,Indian
+heidfeld,HEI,,Nick,Heidfeld,1977-05-10,German
+alguersuari,ALG,,Jaime,Alguersuari,1990-03-23,Spanish
+buemi,BUE,,Sébastien,Buemi,1988-10-31,Swiss
+barrichello,BAR,,Rubens,Barrichello,1972-05-23,Brazilian
+trulli,TRU,,Jarno,Trulli,1974-07-13,Italian
+liuzzi,LIU,,Vitantonio,Liuzzi,1980-08-06,Italian
+ambrosio,DAM,,Jérôme,d'Ambrosio,1985-12-27,Belgian
+michael_schumacher,MSC,,Michael,Schumacher,1969-01-03,German
+petrov,PET,,Vitaly,Petrov,1984-09-08,Russian
+glock,GLO,,Timo,Glock,1982-03-18,German
+rosa,DLR,,Pedro,de la Rosa,1971-02-24,Spanish
+karthikeyan,KAR,,Narain,Karthikeyan,1977-01-14,Indian
+bruno_senna,SEN,,Bruno,Senna,1983-10-15,Brazilian
+webber,WEB,,Mark,Webber,1976-08-27,Australian
+kovalainen,KOV,,Heikki,Kovalainen,1981-10-19,Finnish
+garde,VDG,,Giedo,van der Garde,1985-04-25,Dutch
+pic,PIC,,Charles,Pic,1990-02-15,French
+lotterer,LOT,45.0,André,Lotterer,1981-11-19,German
+jules_bianchi,BIA,17.0,Jules,Bianchi,1989-08-03,French
+chilton,CHI,4.0,Max,Chilton,1991-04-21,British
+vergne,VER,25.0,Jean-Éric,Vergne,1990-04-25,French
+sutil,SUT,99.0,Adrian,Sutil,1983-01-11,German
+kobayashi,KOB,10.0,Kamui,Kobayashi,1986-09-13,Japanese
+rossi,RSS,53.0,Alexander,Rossi,1991-09-25,American
+stevens,STE,28.0,Will,Stevens,1991-06-28,British
+merhi,MER,98.0,Roberto,Merhi,1991-03-22,Spanish
+maldonado,MAL,13.0,Pastor,Maldonado,1985-03-09,Venezuelan
+haryanto,HAR,88.0,Rio,Haryanto,1993-01-22,Indonesian
+rosberg,ROS,6.0,Nico,Rosberg,1985-06-27,German
+gutierrez,GUT,21.0,Esteban,Gutiérrez,1991-08-05,Mexican
+nasr,NAS,12.0,Felipe,Nasr,1992-08-21,Brazilian
+button,BUT,22.0,Jenson,Button,1980-01-19,British
+resta,DIR,40.0,Paul,di Resta,1986-04-16,British
+jolyon_palmer,PAL,30.0,Jolyon,Palmer,1991-01-20,British
+massa,MAS,19.0,Felipe,Massa,1981-04-25,Brazilian
+wehrlein,WEH,94.0,Pascal,Wehrlein,1994-10-18,German
+brendon_hartley,HAR,28.0,Brendon,Hartley,1989-11-10,New Zealander
+vandoorne,VAN,2.0,Stoffel,Vandoorne,1992-03-26,Belgian
+sirotkin,SIR,35.0,Sergey,Sirotkin,1995-08-27,Russian
+ericsson,ERI,9.0,Marcus,Ericsson,1990-09-02,Swedish
+grosjean,GRO,8.0,Romain,Grosjean,1986-04-17,French
+aitken,AIT,89.0,Jack,Aitken,1995-09-23,British
+kvyat,KVY,26.0,Daniil,Kvyat,1994-04-26,Russian
+pietro_fittipaldi,FIT,51.0,Pietro,Fittipaldi,1996-06-25,Brazilian
+kubica,KUB,88.0,Robert,Kubica,1984-12-07,Polish
+giovinazzi,GIO,99.0,Antonio,Giovinazzi,1993-12-14,Italian
+raikkonen,RAI,7.0,Kimi,Räikkönen,1979-10-17,Finnish
+mazepin,MAZ,9.0,Nikita,Mazepin,1999-03-02,Russian
+vettel,VET,5.0,Sebastian,Vettel,1987-07-03,German
+mick_schumacher,MSC,47.0,Mick,Schumacher,1999-03-22,German
+latifi,LAT,6.0,Nicholas,Latifi,1995-06-29,Canadian
+de_vries,DEV,21.0,Nyck,de Vries,1995-02-06,Dutch
+sargeant,SAR,2.0,Logan,Sargeant,2000-12-31,American
+ricciardo,RIC,3.0,Daniel,Ricciardo,1989-07-01,Australian
+zhou,ZHO,24.0,Guanyu,Zhou,1999-05-30,Chinese
+kevin_magnussen,MAG,20.0,Kevin,Magnussen,1992-10-05,Danish
+doohan,DOO,7.0,Jack,Doohan,2003-01-20,Australian
+tsunoda,TSU,22,Yuki,Tsunoda,2000-05-11,Japanese
+ocon,OCO,31,Esteban,Ocon,1996-09-17,French
+ryo_hirakawa,HIR,50,Ryo,Hirakawa,1994-03-07,Japanese
+antonelli,ANT,12,Andrea Kimi,Antonelli,2006-08-25,Italian
+russell,RUS,63,George,Russell,1998-02-15,British
+piastri,PIA,81,Oscar,Piastri,2001-04-06,Australian
+max_verstappen,VER,3,Max,Verstappen,1997-09-30,Dutch
+norris,NOR,1,Lando,Norris,1999-11-13,British
+hamilton,HAM,44,Lewis,Hamilton,1985-01-07,British
+leclerc,LEC,16,Charles,Leclerc,1997-10-16,Monegasque
+hadjar,HAD,6,Isack,Hadjar,2004-09-28,French
+lawson,LAW,30,Liam,Lawson,2002-02-11,New Zealander
+bortoleto,BOR,5,Gabriel,Bortoleto,2004-10-14,Brazilian
+bearman,BEA,87,Oliver,Bearman,2005-05-08,British
+hulkenberg,HUL,27,Nico,Hülkenberg,1987-08-19,German
+colapinto,COL,43,Franco,Colapinto,2003-05-27,Argentine
+gasly,GAS,10,Pierre,Gasly,1996-02-07,French
+sainz,SAI,55,Carlos,Sainz,1994-09-01,Spanish
+rafael_camara,CAM,51,Rafael,Camara,2005-05-05,Brazilian
+albon,ALB,23,Alexander,Albon,1996-03-23,Thai
+perez,PER,11,Sergio,Pérez,1990-01-26,Mexican
+bottas,BOT,77,Valtteri,Bottas,1989-08-28,Finnish
+alonso,ALO,14,Fernando,Alonso,1981-07-29,Spanish
+stroll,STR,18,Lance,Stroll,1998-10-29,Canadian
+arvid_lindblad,LIN,41,Arvid,Lindblad,2007-08-08,British

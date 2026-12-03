@@ -1,0 +1,212 @@
+import { useState, type ReactNode } from "react";
+
+import type { DriverCard } from "../lib/api";
+import { ApiError } from "../lib/api";
+
+// ------------------------------------------------------------- page shell
+
+export function Page({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <div className={`mx-auto max-w-[1240px] px-5 pt-10 md:pt-14 ${className}`}>{children}</div>;
+}
+
+export function PageHeader({ title, intro, aside }: { title: ReactNode; intro?: ReactNode; aside?: ReactNode }) {
+  return (
+    <div className="mb-10 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+      <div className="max-w-3xl">
+        <h1 className="display text-4xl md:text-6xl">{title}</h1>
+        {intro && <div className="mt-4 max-w-2xl text-lg text-asphalt-300">{intro}</div>}
+      </div>
+      {aside && <div className="shrink-0">{aside}</div>}
+    </div>
+  );
+}
+
+export function SectionTitle({ children, note }: { children: ReactNode; note?: ReactNode }) {
+  return (
+    <div className="mb-5">
+      <h2 className="text-2xl font-bold tracking-tight" style={{ fontStretch: "112%" }}>
+        {children}
+      </h2>
+      {note && <p className="mt-1 max-w-2xl text-asphalt-400">{note}</p>}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- drivers
+
+export function TeamStripe({ colour, className = "h-6" }: { colour: string; className?: string }) {
+  return <span aria-hidden="true" className={`inline-block w-1 shrink-0 rounded-[1px] ${className}`} style={{ background: colour }} />;
+}
+
+/**
+ * Driver photo from OpenF1, with the driver's code painted underneath: when the photo CDN has
+ * no picture it serves a transparent placeholder (no error event), and the code shows through.
+ */
+export function Headshot({ driver, size = 36 }: { driver: Pick<DriverCard, "headshot" | "code" | "team" | "name">; size?: number }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <span
+      aria-hidden="true"
+      className="relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-asphalt-750 font-bold text-asphalt-300"
+      style={{ width: size, height: size, fontSize: Math.max(10, size * 0.26) }}
+    >
+      {driver.code}
+      {driver.headshot && !failed && (
+        <img
+          src={driver.headshot}
+          alt=""
+          width={size}
+          height={size}
+          loading="lazy"
+          onError={() => setFailed(true)}
+          className="absolute inset-0 h-full w-full object-cover object-top"
+        />
+      )}
+      <span className="pointer-events-none absolute inset-0 rounded-full" style={{ boxShadow: `inset 0 0 0 2px ${driver.team.colour}` }} />
+    </span>
+  );
+}
+
+/** Team stripe, code and name: how a driver appears everywhere. */
+export function DriverTag({
+  driver,
+  showName = true,
+  showTeam = false,
+  photo = false,
+}: {
+  driver: DriverCard;
+  showName?: boolean;
+  showTeam?: boolean;
+  photo?: boolean;
+}) {
+  return (
+    <span className="flex min-w-0 items-center gap-2.5">
+      {photo ? <Headshot driver={driver} size={32} /> : <TeamStripe colour={driver.team.colour} />}
+      <span className="min-w-0">
+        <span className="flex items-baseline gap-2">
+          <span className="font-bold tracking-wide">{driver.code}</span>
+          {showName && <span className="truncate text-asphalt-300">{driver.name}</span>}
+        </span>
+        {showTeam && <span className="block truncate text-sm text-asphalt-400">{driver.team.name}</span>}
+      </span>
+    </span>
+  );
+}
+
+// ----------------------------------------------------------------- bars
+
+/** A thin probability bar. The best value in a column is painted purple. */
+export function ProbBar({ value, best = false, max = 1, className = "" }: { value: number; best?: boolean; max?: number; className?: string }) {
+  const w = Math.max(0, Math.min(1, value / max)) * 100;
+  return (
+    <span aria-hidden="true" className={`relative block h-1.5 w-full rounded-full bg-asphalt-750 ${className}`}>
+      <span
+        className="absolute inset-y-0 left-0 rounded-r-full"
+        style={{ width: `${w}%`, background: best ? "var(--color-purple)" : "rgba(241,240,234,0.62)" }}
+      />
+    </span>
+  );
+}
+
+// --------------------------------------------------------------- controls
+
+export function Segmented<T extends string | number>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: Array<{ value: T; label: string }>;
+  onChange: (v: T) => void;
+}) {
+  return (
+    <div role="radiogroup" aria-label={label} className="inline-flex rounded-md border border-asphalt-700 bg-asphalt-850 p-0.5">
+      {options.map((o) => {
+        const active = o.value === value;
+        return (
+          <button
+            key={String(o.value)}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            onClick={() => onChange(o.value)}
+            className={`rounded-[5px] px-3 py-1.5 text-sm font-medium transition-colors ${
+              active ? "bg-paint text-asphalt-900" : "text-asphalt-300 hover:text-paint"
+            }`}
+          >
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function Select({
+  label,
+  value,
+  onChange,
+  children,
+  hideLabel = false,
+}: {
+  label: string;
+  value: string | number;
+  onChange: (v: string) => void;
+  children: ReactNode;
+  hideLabel?: boolean;
+}) {
+  return (
+    <label className="flex flex-col gap-1.5 text-sm">
+      <span className={hideLabel ? "sr-only" : "text-asphalt-400"}>{label}</span>
+      <select className="field min-w-0 pr-8" value={value} onChange={(e) => onChange(e.target.value)}>
+        {children}
+      </select>
+    </label>
+  );
+}
+
+// ----------------------------------------------------------------- states
+
+export function Loading({ label = "Loading" }: { label?: string }) {
+  return (
+    <div role="status" className="flex items-center gap-3 py-16 text-asphalt-400">
+      <span className="flex gap-1" aria-hidden="true">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <span
+            key={i}
+            className="h-2.5 w-2.5 rounded-full bg-kerb motion-safe:animate-pulse"
+            style={{ animationDelay: `${i * 150}ms` }}
+          />
+        ))}
+      </span>
+      {label}
+    </div>
+  );
+}
+
+export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+  const msg = error instanceof ApiError ? error.message : "Something went wrong loading this page.";
+  const notTrained = error instanceof ApiError && error.status === 503;
+  return (
+    <div role="alert" className="panel my-8 max-w-2xl border-l-4 border-l-kerb p-5">
+      <p className="font-semibold">{notTrained ? "The models aren't trained yet" : "This didn't load"}</p>
+      <p className="mt-1 text-asphalt-300">{msg}</p>
+      {onRetry && (
+        <button type="button" className="btn btn-ghost mt-4" onClick={onRetry}>
+          Try again
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function Callout({ tone = "pit", children }: { tone?: "pit" | "purple" | "green" | "kerb"; children: ReactNode }) {
+  const colours = { pit: "var(--color-pit)", purple: "var(--color-purple)", green: "var(--color-green)", kerb: "var(--color-kerb)" };
+  return (
+    <div className="panel flex gap-3 p-4 text-[0.9375rem] text-asphalt-300" style={{ borderLeft: `3px solid ${colours[tone]}` }}>
+      <div>{children}</div>
+    </div>
+  );
+}

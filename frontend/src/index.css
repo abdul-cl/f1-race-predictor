@@ -1,0 +1,169 @@
+@import "@fontsource-variable/archivo/wdth.css";
+@import "@fontsource-variable/archivo/wdth-italic.css";
+@import "tailwindcss";
+
+/*
+  Gridcast tokens.
+  Asphalt greys and line-paint white are the surface; colour comes from the
+  F1 timing screen, used for what it means there:
+    purple = the best value (a "purple sector"), green = an improvement,
+    pit-lane yellow = caution / context, kerb red = retirement risk.
+  Team colours only ever appear as identity stripes next to a driver.
+*/
+@theme {
+  --font-sans: "Archivo Variable", "Archivo", ui-sans-serif, system-ui, sans-serif;
+
+  --color-asphalt-950: #16181b;
+  --color-asphalt-900: #1f2125;
+  --color-asphalt-850: #24272b;
+  --color-asphalt-800: #2a2d32;
+  --color-asphalt-750: #31353b;
+  --color-asphalt-700: #3a3e45;
+  --color-asphalt-600: #4a4f58;
+  --color-asphalt-500: #6b717c;
+  --color-asphalt-400: #8d939d;
+  --color-asphalt-300: #b0b4bb;
+  --color-paint: #f1f0ea;
+
+  --color-purple: #b36bff;
+  --color-purple-deep: #6e3bb3;
+  --color-green: #3ad37f;
+  --color-pit: #ffc72c;
+  --color-kerb: #f2413a;
+
+  --ease-flag: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-asphalt-900);
+    color: var(--color-paint);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    min-height: 100dvh;
+    /* a faint aggregate texture, like fresh tarmac */
+    background-image:
+      radial-gradient(rgba(255, 255, 255, 0.018) 1px, transparent 1px),
+      radial-gradient(rgba(0, 0, 0, 0.12) 1px, transparent 1px);
+    background-size: 5px 5px, 7px 7px;
+    background-position: 0 0, 2px 3px;
+  }
+  ::selection {
+    background: var(--color-purple);
+    color: #fff;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-pit);
+    outline-offset: 2px;
+  }
+  a {
+    color: inherit;
+  }
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+}
+
+@layer components {
+  /* Display type: expanded + italic, like the numbers painted on a car. */
+  .display {
+    font-stretch: 125%;
+    font-style: italic;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    line-height: 0.95;
+  }
+  .condensed {
+    font-stretch: 78%;
+  }
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* A starting-grid slot: the white bracket painted on the track. */
+  .grid-slot {
+    position: relative;
+    border-top: 3px solid var(--color-paint);
+    border-left: 3px solid var(--color-paint);
+    border-right: 3px solid var(--color-paint);
+    border-radius: 2px 2px 0 0;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    border-radius: 6px;
+    padding: 0.625rem 1.125rem;
+    font-weight: 650;
+    font-size: 0.9375rem;
+    transition: background-color 150ms, color 150ms, border-color 150ms;
+  }
+  .btn-primary {
+    background: var(--color-paint);
+    color: var(--color-asphalt-900);
+  }
+  .btn-primary:hover {
+    background: #ffffff;
+  }
+  .btn-ghost {
+    border: 1px solid var(--color-asphalt-600);
+    color: var(--color-paint);
+  }
+  .btn-ghost:hover {
+    border-color: var(--color-asphalt-400);
+    background: var(--color-asphalt-800);
+  }
+
+  .field {
+    background: var(--color-asphalt-850);
+    border: 1px solid var(--color-asphalt-700);
+    border-radius: 6px;
+    padding: 0.5rem 0.75rem;
+    color: var(--color-paint);
+    font-size: 0.9375rem;
+  }
+  .field:hover {
+    border-color: var(--color-asphalt-500);
+  }
+
+  .panel {
+    background: var(--color-asphalt-850);
+    border: 1px solid var(--color-asphalt-750);
+    border-radius: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@keyframes slot-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.slot-in {
+  animation: slot-in 420ms var(--ease-flag) backwards;
+}
