@@ -41,12 +41,20 @@ class Ensemble:
 
     # ------------------------------------------------------------------ io
     def save(self, path: Path) -> None:
+        """Write the PyTorch artifact (.pt) and its NumPy twin (.npz) that the API serves from."""
         path.parent.mkdir(parents=True, exist_ok=True)
         art = dict(self.artifact)
         art["temperature"] = self.temperature
         art["win_temperature"] = self.win_temperature
         art["states"] = [{k: v.half() if v.is_floating_point() else v for k, v in s.items()} for s in art["states"]]
         torch.save(art, path)
+        self.export_npz(path.with_suffix(".npz"))
+
+    def export_npz(self, path: Path) -> None:
+        from .infer import meta_from_artifact, write_npz
+
+        states = [{k: v.detach().half().float().numpy() for k, v in m.state_dict().items()} for m in self.models]
+        write_npz(path, meta_from_artifact(self.artifact, self.temperature, self.win_temperature), states)
 
     @classmethod
     def load(cls, path: Path) -> "Ensemble":
@@ -96,7 +104,8 @@ class Ensemble:
         return Prediction(s, w, d)
 
     def attributions(self, X: np.ndarray, driver_ids: list[str], output: str = "score", steps: int = 20) -> np.ndarray:
-        """Integrated gradients of a driver's score w.r.t. their own features.
+        """Integrated gradients of a driver's score w.r.t. their own features (PyTorch only, for
+        experiments; the API explains predictions with NumpyEnsemble.attributions).
 
         Baseline = the field-average driver, so an attribution answers "how much does this
         feature push the driver above or below an average car in this race?". (n, F).

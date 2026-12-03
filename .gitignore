@@ -22,3 +22,6 @@ frontend/dist/
 
 # Browser automation scratch files
 .playwright-mcp/
+
+# Vercel CLI link folder
+.vercel/

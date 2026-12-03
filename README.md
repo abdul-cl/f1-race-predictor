@@ -44,9 +44,13 @@ Gridcast predicts Formula 1 qualifying and races with a PyTorch ranking network 
 
 The live model is an ensemble of 5 networks (about 13k parameters each), with temperatures calibrated on held-out weekends.
 
+**Serving without PyTorch** (`backend/app/ml/infer.py`). PyTorch is only used for training. Every model is also saved as a `.npz` file, and the API runs the identical forward pass in NumPy (tests check the outputs match PyTorch to within 0.0002). That keeps the live API small enough for free serverless hosting.
+
 **From scores to odds** (`backend/app/ml/sampling.py`). 20,000 races are drawn with the Gumbel-max trick, which turns the three outputs into win, podium, points, every finishing position and expected points. The season simulator does the same for every remaining race, adding a random walk in team and driver pace so that distant races are less certain.
 
-**Explanations.** Integrated gradients against the field-average driver, grouped into plain factors such as "Starting grid", "Car performance" and "Driver form".
+**Explanations.** For each driver, each group of inputs ("Starting grid", "Car performance", "Driver form" and so on) is swapped for the field average, and the change in the driver's rating is that factor's contribution.
+
+The season simulator's pace drift (0.25 per race) was calibrated by replaying every season from 2014 to 2025 from rounds 1, 25%, 50% and 75% in, and picking the value that gave the real champions the highest probability.
 
 ### How well it works
 
@@ -72,7 +76,7 @@ You need Python 3.12+ (developed on 3.15 with PyTorch 2.15) and Node 20+.
 cd backend
 python -m venv .venv
 .venv/Scripts/activate          # Windows; use `source .venv/bin/activate` on macOS/Linux
-pip install -r requirements.txt
+pip install -r requirements.txt # training + tests (includes PyTorch); the API alone needs only ../requirements.txt
 uvicorn app.main:app --port 8000
 ```
 
@@ -89,29 +93,51 @@ The repo ships with a data snapshot (`backend/data/snapshot/`) and trained model
 
 ```bash
 cd backend
-python -m app.cli refresh              # new results + practice laps (the API also does this by itself after each session)
+python -m app.cli refresh              # new results + practice laps (a local API also does this by itself after each session)
 python -m app.cli train --live-only    # retrain the live models on the latest results (~1 min)
+python -m app.cli predict-next         # save the next race's pre-race prediction
 python -m app.cli train                # full walk-forward backtest 2014-2026 + live models (~10 min on a laptop CPU)
-python -m pytest                       # 25 tests, no network needed
+python -m pytest                       # 32 tests, no network needed
 ```
 
-Optional settings (environment variables): `GRIDCAST_REFRESH_MIN` (background refresh interval, default 60, `0` = off), `GRIDCAST_OPENF1=0` (skip practice data), `GRIDCAST_ALLOWED_ORIGINS` (CORS for a deployed site), `GRIDCAST_ADMIN_KEY` (protects `POST /api/admin/refresh`), and `VITE_API_URL` (the API location for a production frontend build).
+On the deployed site, the GitHub Action below runs the first three for you.
+
+Optional settings (environment variables): `GRIDCAST_REFRESH_MIN` (background refresh interval, default 60, `0` = off), `GRIDCAST_OPENF1=0` (skip practice data), `GRIDCAST_ALLOWED_ORIGINS` (CORS if the site and API are on different domains), `GRIDCAST_ADMIN_KEY` (protects `POST /api/admin/refresh`), and `VITE_API_URL` (the API location for a frontend built separately).
+
+## Deploying for free: Vercel + GitHub Actions
+
+The website and the API deploy together as one Vercel project, and GitHub keeps the data fresh. Nothing has to run on a server of your own, and nothing ever goes to sleep.
+
+- **`vercel.json`** builds the website from `frontend/` and turns `api/index.py` into a Python function that serves every `/api/...` route. Vercel installs only the root `requirements.txt` (NumPy, pandas, FastAPI).
+- **`.github/workflows/refresh.yml`** runs on GitHub's servers every 3 hours, and every hour on race weekends. It downloads new results and practice laps, retrains the live models after each race, saves the next race's prediction, and commits whatever changed. Each commit makes Vercel redeploy with the new data.
+
+Setup:
+
+1. **Vercel:** sign in at [vercel.com](https://vercel.com) with GitHub, then choose **Add New > Project** and import this repository. Leave every setting as it is (they come from `vercel.json`) and click **Deploy**. The site goes live at `https://<project-name>.vercel.app`.
+2. **Let the Action commit:** on GitHub, go to the repository's **Settings > Actions > General > Workflow permissions**, choose **Read and write permissions**, and save.
+3. **Test it once:** open the **Actions** tab, select **Refresh data and predictions**, then **Run workflow**. It takes about 3 to 5 minutes and only commits if something changed.
+4. **Optional, your own domain:** in Vercel, go to **Project > Settings > Domains**.
+
+Vercel's free Hobby plan is for non-commercial projects. GitHub pauses scheduled workflows after 60 days without repository activity, so the workflow also commits once a week to stay active through the winter break.
 
 ## Project layout
 
 ```
+api/index.py      Vercel entrypoint for the API
+vercel.json       Vercel build + routing;  requirements.txt: what the live API installs
+.github/workflows/refresh.yml   scheduled data refresh, retraining and redeploys
 backend/
   app/
     sources/      Jolpica + OpenF1 clients: on-disk cache, rate limits, retries
     store.py      tidy tables (races, results, qualifying, sprints, practice pace) + refresh
     features.py   leak-free feature engineering (the History walk)
-    ml/           RankNet, losses, training + walk-forward backtest, ensembles, Monte Carlo
+    ml/           RankNet + losses and training (PyTorch), NumPy inference, Monte Carlo
     predictor.py  race / qualifying / Grid Lab predictions and explanations
     simulate.py   the season simulator
     points.py     points systems by era, standings, "is the title decided?"
-    api.py        HTTP endpoints;  main.py: app, CORS, background refresh
+    api.py        HTTP endpoints;  main.py: app, CORS, background refresh;  cli.py: commands
   data/snapshot/  committed data snapshot
-  models/         trained models, metrics.json, out-of-sample predictions
+  models/         trained models (.pt for PyTorch, .npz for serving), metrics, saved predictions
   tests/          pytest suite on a synthetic championship
 frontend/         React 19 + TypeScript + Tailwind 4 + TanStack Query + dnd-kit + d3
 legacy/           version 1 (CSV data + Random Forest), kept for reference

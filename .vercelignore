@@ -1,0 +1,11 @@
+# Not needed to build the site or run the API on Vercel
+legacy/
+docs/
+.claude/
+backend/.venv/
+backend/data/cache/
+backend/tests/
+frontend/node_modules/
+frontend/dist/
+**/__pycache__/
+*.pt

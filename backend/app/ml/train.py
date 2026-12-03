@@ -352,16 +352,24 @@ def _round(x, n=4):
     return [round(float(v), n) for v in x]
 
 
-def train_live_only(final_seeds: int = 5, epochs: int = 160, only: str = "") -> None:
-    """Retrain just the live models on all data (after a new race). The backtest is left alone."""
+def train_live_only(final_seeds: int = 5, epochs: int = 160, only: str = "", if_new: bool = False) -> bool:
+    """Retrain just the live models on all data (after a new race). The backtest is left alone.
+    With if_new, does nothing when the live models already include the latest race. Returns
+    whether anything was trained."""
     cfg = TrainConfig(epochs=epochs)
     store = DataStore()
     if not store.load():
         raise SystemExit("No data snapshot. Run: python -m app.cli refresh")
-    samples = build_samples(store)
     out_dir = config.MODELS_DIR
     metrics_path = out_dir / "metrics.json"
     report = json.loads(metrics_path.read_text()) if metrics_path.exists() else {"tasks": {}}
+    latest = store.latest_completed()
+    if if_new and latest:
+        done = [report.get("tasks", {}).get(t, {}).get("live_model", {}).get("trained_through") for t in TASKS]
+        if all(d and list(d) == [latest["season"], latest["round"]] for d in done):
+            log.info("live models already include %s round %s; nothing to retrain", latest["season"], latest["round"])
+            return False
+    samples = build_samples(store)
     for task in [t for t in TASKS if not only or t in only.split(",")]:
         all_s = samples[task]
         final = fit_ensemble(all_s, task, cfg, final_seeds, info={"trained_through": [all_s[-1].season, all_s[-1].round]})
@@ -374,6 +382,7 @@ def train_live_only(final_seeds: int = 5, epochs: int = 160, only: str = "") -> 
         log.info("%s live model retrained through %s round %s", task, all_s[-1].season, all_s[-1].round)
     report.setdefault("data", {})["latest"] = store.latest_completed()
     metrics_path.write_text(json.dumps(report, indent=1))
+    return True
 
 
 def train_everything(first_eval: int = 2014, last_eval: int = 2026, seeds: int = 3, final_seeds: int = 5,

@@ -427,6 +427,8 @@ def _team(store, season, driver_id):
 
 @router.post("/admin/refresh")
 def admin_refresh(request: Request):
+    if config.READ_ONLY:
+        raise HTTPException(403, "This deployment is read-only; data is refreshed by the GitHub Action")
     key = request.headers.get("X-Admin-Key")
     want = request.app.state.admin_key
     if want and key != want:

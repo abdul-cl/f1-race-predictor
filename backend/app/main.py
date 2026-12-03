@@ -43,19 +43,21 @@ def _session_ended_since(store: DataStore, since) -> bool:
 
 def build_app(store: DataStore | None = None, predictor: Predictor | None = None,
               background: bool = True) -> FastAPI:
+    # Load data and models up front (not in the lifespan hook) so serverless hosts that call the
+    # app without running startup events still get a ready app.
     store = store or DataStore()
+    if store.races.empty:
+        store.load()
+    predictor = predictor or Predictor(store)
+    log.info("Gridcast %s ready: %s races, models %s%s", __version__, len(store.races),
+             "ready" if predictor.ready else "MISSING (python -m app.cli train)",
+             " (serverless, read-only)" if config.SERVERLESS else "")
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        if app.state.store.races.empty:
-            app.state.store.load()
-        if app.state.predictor is None:
-            app.state.predictor = Predictor(app.state.store)
         task = None
-        if background and config.REFRESH_INTERVAL_MIN > 0:
+        if background and config.REFRESH_INTERVAL_MIN > 0 and not config.READ_ONLY:
             task = asyncio.create_task(refresh_loop(app))
-        log.info("Gridcast %s ready: %s races, models %s", __version__, len(app.state.store.races),
-                 "ready" if app.state.predictor.ready else "MISSING (python -m app.cli train)")
         yield
         if task:
             task.cancel()

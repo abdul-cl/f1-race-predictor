@@ -1,9 +1,13 @@
 """Command line tools.
 
     python -m app.cli refresh [--full] [--no-openf1]   download / update the data snapshot
-    python -m app.cli train [--seasons 2014-2026]       walk-forward backtest + final models
-    python -m app.cli train --live-only                 retrain only the live models (after new races)
+    python -m app.cli train [--seasons 2014-2026]       walk-forward backtest + live models
+    python -m app.cli train --live-only [--if-new-results]  retrain only the live models
+    python -m app.cli predict-next                      save the next race's pre-race prediction
+    python -m app.cli export                            write .npz (NumPy) copies of every .pt model
     python -m app.cli info                              what the snapshot and models contain
+
+Training needs PyTorch; refresh, predict-next and the API only need NumPy.
 """
 
 from __future__ import annotations
@@ -31,11 +35,41 @@ def cmd_train(args) -> None:
     from .ml.train import train_everything, train_live_only
 
     if args.live_only:
-        train_live_only(final_seeds=args.final_seeds, epochs=args.epochs, only=args.only)
+        trained = train_live_only(final_seeds=args.final_seeds, epochs=args.epochs, only=args.only,
+                                  if_new=args.if_new_results)
+        print("live models retrained" if trained else "live models already up to date")
         return
     first, _, last = args.seasons.partition("-")
     train_everything(first_eval=int(first), last_eval=int(last or first), seeds=args.seeds,
                      final_seeds=args.final_seeds, epochs=args.epochs, only=args.only)
+
+
+def cmd_predict_next(args) -> None:
+    """Run the next race's prediction so the pre-race call is saved (models/live_predictions.json)."""
+    from .predictor import Predictor
+    from .store import DataStore
+
+    store = DataStore()
+    store.load()
+    pred = Predictor(store)
+    nxt = store.next_race()
+    if not nxt or not pred.ready:
+        print("no upcoming race (or no trained models): nothing to save")
+        return
+    out = pred.predict_race(int(nxt["season"]), int(nxt["round"]), explain=False)
+    fav = out["drivers"][0]
+    print(f"{nxt['season']} round {nxt['round']} {nxt['race_name']} ({out['mode']}): "
+          f"favourite {fav['name']} {fav['p_win']:.1%}")
+
+
+def cmd_export(args) -> None:
+    from . import config
+    from .ml.ensemble import Ensemble
+
+    paths = sorted(config.MODELS_DIR.glob("*.pt")) + sorted((config.MODELS_DIR / "walkforward").glob("*.pt"))
+    for p in paths:
+        Ensemble.load(p).export_npz(p.with_suffix(".npz"))
+    print(f"exported {len(paths)} models to .npz")
 
 
 def cmd_info(args) -> None:
@@ -53,6 +87,7 @@ def cmd_info(args) -> None:
 
 def main(argv=None) -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    logging.getLogger("httpx").setLevel(logging.WARNING)
     parser = argparse.ArgumentParser(prog="app.cli")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
@@ -69,7 +104,15 @@ def main(argv=None) -> None:
     p.add_argument("--only", default="", help="comma list of tasks: quali,race,race_pre")
     p.add_argument("--live-only", action="store_true",
                    help="only retrain the live models on all data (about a minute); keeps the backtest")
+    p.add_argument("--if-new-results", action="store_true",
+                   help="with --live-only: skip when the live models already include the latest race")
     p.set_defaults(func=cmd_train)
+
+    p = sub.add_parser("predict-next")
+    p.set_defaults(func=cmd_predict_next)
+
+    p = sub.add_parser("export")
+    p.set_defaults(func=cmd_export)
 
     p = sub.add_parser("info")
     p.set_defaults(func=cmd_info)

@@ -37,21 +37,16 @@ def test_next_race_prediction_pre_quali_and_probabilities(client):
 
 
 def _grid_only_model(pred):
-    """Hand-set weights: the score depends only on the grid slot (front = better)."""
-    import torch
-
+    """Hand-set weights (served by the NumPy model): the score depends only on the grid slot."""
     from app.features import TASK_FEATURES
 
     ens = pred.live["race"]
     gi = TASK_FEATURES["race"].index("grid_norm")
-    with torch.no_grad():
-        for m in ens.models:
-            for p in m.head[-1].parameters():
-                p.zero_()
-            m.wide.weight.zero_()
-            m.wide.bias.zero_()
-            m.wide.weight[0, gi] = -4.0
-            m.wide.weight[1, gi] = -4.0
+    for m in ens.models:
+        for k in ("head.3.weight", "head.3.bias", "wide.weight", "wide.bias"):
+            m.p[k][...] = 0.0
+        m.p["wide.weight"][0, gi] = -4.0
+        m.p["wide.weight"][1, gi] = -4.0
     ens.temperature = ens.win_temperature = 1.0
     pred.cache = type(pred.cache)(128)
 

@@ -24,8 +24,14 @@ OPENF1_BASE = "https://api.openf1.org/v1"
 # Jolpica asks clients for an app name + version; keep it generic.
 USER_AGENT = "f1-predictor-client/2.0"
 
-# Background refresh of the current season (minutes, 0 = off).
-REFRESH_INTERVAL_MIN = int(os.environ.get("GRIDCAST_REFRESH_MIN", "60"))
+# Serverless hosting (Vercel sets VERCEL=1): the filesystem is read-only and nothing runs between
+# requests, so the API only serves. New data and predictions arrive by redeploy, committed by the
+# GitHub Action in .github/workflows/refresh.yml.
+SERVERLESS = bool(os.environ.get("VERCEL")) or os.environ.get("GRIDCAST_SERVERLESS") == "1"
+READ_ONLY = SERVERLESS or os.environ.get("GRIDCAST_READ_ONLY") == "1"
+
+# Background refresh of the current season (minutes, 0 = off). Off when serverless.
+REFRESH_INTERVAL_MIN = int(os.environ.get("GRIDCAST_REFRESH_MIN", "0" if SERVERLESS else "60"))
 # Fetch OpenF1 practice laps during refreshes (slow: the free tier allows 30 requests a minute).
 OPENF1_ENABLED = os.environ.get("GRIDCAST_OPENF1", "1") != "0"
 

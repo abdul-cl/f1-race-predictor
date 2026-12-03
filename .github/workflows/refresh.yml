@@ -1,0 +1,69 @@
+name: Refresh data and predictions
+
+# Pulls new results and practice laps, retrains the live models after each race, saves the next
+# race's pre-race prediction, and commits whatever changed. Vercel redeploys on every commit, so
+# the live site never has to run PyTorch or write files itself.
+on:
+  schedule:
+    - cron: "17 */3 * * 1-4"   # Monday to Thursday: every 3 hours (UTC)
+    - cron: "17 * * * 5,6,0"   # race weekends, Friday to Sunday: every hour
+  workflow_dispatch: {}        # "Run workflow" button in the Actions tab
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install (CPU-only PyTorch)
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt
+
+      - name: Download new results and practice laps
+        working-directory: backend
+        run: python -m app.cli refresh
+
+      - name: Retrain the live models if a race has finished
+        working-directory: backend
+        run: python -m app.cli train --live-only --if-new-results
+
+      - name: Save the next race's prediction
+        working-directory: backend
+        run: python -m app.cli predict-next
+
+      - name: Commit what changed
+        run: |
+          changed=true
+          if git diff --quiet -- backend/data/snapshot ':(exclude)backend/data/snapshot/meta.json' backend/models; then
+            changed=false
+          fi
+          # Once a week, commit anyway: GitHub pauses scheduled workflows after 60 days without
+          # repository activity, which would otherwise happen over the winter break.
+          last=$(git log -1 --format=%ct -- backend/data/snapshot/meta.json || echo 0)
+          age=$(( $(date +%s) - ${last:-0} ))
+          if [ "$changed" = false ] && [ "$age" -lt 604800 ]; then
+            echo "Nothing new since the last run."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add backend/data/snapshot backend/models
+          git commit -m "Update F1 data and predictions"
+          git pull --rebase --autostash
+          git push

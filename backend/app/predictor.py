@@ -17,7 +17,7 @@ from . import config
 from .features import (FEATURE_GROUPS, GRID_FEATURES, TASK_FEATURES, History, Weekend, history_until,
                        task_features, weekend_info)
 from .lineage import fallback_colour, lineage_of
-from .ml.ensemble import Ensemble
+from .ml.infer import NumpyEnsemble as Ensemble  # serving needs NumPy only, never PyTorch
 from .ml.sampling import sample_positions, summarize
 from .points import race_points
 from .store import DataStore, parse_ts, utcnow
@@ -66,7 +66,7 @@ class Predictor:
     # ------------------------------------------------------------- models
     def reload_models(self) -> None:
         for task in ("quali", "race", "race_pre"):
-            p = self.models_dir / f"{task}.pt"
+            p = self.models_dir / f"{task}.npz"
             if p.exists():
                 self.live[task] = Ensemble.load(p)
         self.walkforward = {}
@@ -81,7 +81,11 @@ class Predictor:
     # --------------------------------------------- predictions made before a race
     def _freeze(self, season: int, rnd: int, out: dict) -> None:
         """Keep the latest live prediction for a race until it starts; after the race it is
-        shown next to the result (races after the last walk-forward run have no backtest)."""
+        shown next to the result (races after the last walk-forward run have no backtest).
+        Only written when the prediction itself changes, and never on a read-only deployment
+        (there the GitHub Action saves it: python -m app.cli predict-next)."""
+        if config.READ_ONLY:
+            return
         start = parse_ts((self.store.race(season, rnd) or {}).get("race_start"))
         if start is None or utcnow() >= start:
             return
@@ -92,13 +96,20 @@ class Predictor:
             "drivers": [d["driver_id"] for d in rows], "constructors": [d["team"]["id"] for d in rows],
             **{k: [round(float(d[k]), 4) for d in rows] for k in ("p_win", "p_podium", "p_points", "exp_pos", "p_dnf")},
         }
+        key = f"{season}-{rnd}"
+        old = self.frozen.get(key)
+        if old and {k: v for k, v in old.items() if k != "made_at"} == {k: v for k, v in rec.items() if k != "made_at"}:
+            return  # same prediction: don't touch the file
         with self.freeze_lock:
-            self.frozen[f"{season}-{rnd}"] = rec
+            self.frozen[key] = rec
             path = self.models_dir / "live_predictions.json"
-            path.parent.mkdir(parents=True, exist_ok=True)
-            tmp = path.with_suffix(".tmp")
-            tmp.write_text(json.dumps(self.frozen))
-            tmp.replace(path)
+            try:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                tmp = path.with_suffix(".tmp")
+                tmp.write_text(json.dumps(self.frozen))
+                tmp.replace(path)
+            except OSError as exc:  # read-only filesystem somewhere unexpected: keep it in memory
+                log.warning("could not save the pre-race prediction: %s", exc)
 
     def pre_race_record(self, task: str, season: int, rnd: int) -> tuple[dict | None, str | None]:
         """What the model said before a finished session: the walk-forward backtest when there
@@ -122,7 +133,7 @@ class Predictor:
         """The walk-forward model for `season` (never saw that season), else the live model."""
         key = (task, season)
         if key not in self.walkforward:
-            p = self.models_dir / "walkforward" / f"{task}_{season}.pt"
+            p = self.models_dir / "walkforward" / f"{task}_{season}.npz"
             self.walkforward[key] = Ensemble.load(p) if p.exists() else None
         ens = self.walkforward[key]
         if ens is not None:
@@ -380,18 +391,17 @@ class Predictor:
 
     # -------------------------------------------------------- explanation
     def explain(self, ens: Ensemble, X: np.ndarray, ids: list[str]) -> list[list[dict]]:
-        """Per driver: how much each group of features moves them up (+) or down (-)."""
-        attr = ens.attributions(X, ids, output="score") + ens.attributions(X, ids, output="win")
+        """Per driver: how much each group of features moves them up (+) or down (-), measured by
+        swapping that group for the field average and seeing how the driver's rating changes."""
         names = ens.features
+        groups = [(g, [names.index(c) for c in cols if c in names]) for g, cols in FEATURE_GROUPS.items()]
+        groups = [(g, ci) for g, ci in groups if ci]
+        attr = ens.attributions(X, ids, [ci for _, ci in groups])
         out = []
         for i in range(len(ids)):
-            groups = []
-            for group, cols in FEATURE_GROUPS.items():
-                ci = [names.index(c) for c in cols if c in names]
-                if ci:
-                    groups.append({"factor": group, "value": round(float(attr[i, ci].sum()), 4)})
-            groups.sort(key=lambda g: -abs(g["value"]))
-            out.append(groups)
+            rows = [{"factor": g, "value": round(float(attr[i, j]), 4)} for j, (g, _) in enumerate(groups)]
+            rows.sort(key=lambda r: -abs(r["value"]))
+            out.append(rows)
         return out
 
     # ------------------------------------------------------------ helpers

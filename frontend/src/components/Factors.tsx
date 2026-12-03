@@ -1,8 +1,8 @@
 import type { Factor } from "../lib/api";
 
 /**
- * What pushes a driver up or down compared with an average car in the same race
- * (integrated gradients over the network's inputs, grouped into plain-language factors).
+ * What pushes a driver up or down compared with an average car in the same race: each group of
+ * inputs is swapped for the field average and the change in the driver's rating is the factor.
  * Right of the centre line = helps, left = holds them back. Direction and sign carry the
  * meaning, so colour is only a second cue.
  */
