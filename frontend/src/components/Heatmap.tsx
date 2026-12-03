@@ -7,9 +7,10 @@ import { TeamStripe } from "./ui";
 /** One-hue purple ramp: faint = unlikely, bright = likely. */
 export function heat(p: number): string {
   const t = Math.min(1, Math.max(0, p));
-  const L = 0.275 + 0.6 * Math.pow(t, 0.55);
+  // lightness runs away from the surface in either theme: dark -> light on dark, light -> dark on light
+  const dL = 0.6 * Math.pow(t, 0.55);
   const C = 0.015 + 0.2 * Math.pow(t, 0.5);
-  return `oklch(${L.toFixed(3)} ${C.toFixed(3)} 302)`;
+  return `oklch(calc(var(--heat-l0) + var(--heat-dir) * ${dL.toFixed(3)}) ${C.toFixed(3)} 302)`;
 }
 
 interface Row {

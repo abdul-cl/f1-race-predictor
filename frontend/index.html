@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,6 +7,19 @@
     <meta name="theme-color" content="#1f2125" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Gridcast: F1 race predictions</title>
+    <script>
+      // Pick the theme before anything paints: a saved choice, otherwise the device setting.
+      (function () {
+        var theme = "dark";
+        try {
+          var saved = localStorage.getItem("gc-theme");
+          theme = saved === "light" || saved === "dark" ? saved
+            : window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+        } catch (e) {}
+        document.documentElement.setAttribute("data-theme", theme);
+        document.querySelector('meta[name="theme-color"]').setAttribute("content", theme === "light" ? "#eceef1" : "#1f2125");
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

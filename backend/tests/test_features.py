@@ -1,6 +1,6 @@
 import numpy as np
 
-from app.features import TASK_FEATURES, build_samples, history_until, task_features
+from app.features import TASK_FEATURES, build_samples, history_until, race_pace_times, relative_gaps, task_features
 
 
 def test_samples_have_expected_shapes(store):
@@ -48,3 +48,32 @@ def test_strong_team_looks_strong(store):
     X = task_features(hist, 2029, 6, 6, "desert", entrants, "race_pre")
     i = TASK_FEATURES["race_pre"].index("t_race_form")
     assert X[0, i] < X[1, i]  # lower normalised finish = better
+
+
+def test_lap_time_pace_ignores_how_spread_out_the_field_is():
+    dry = {"a": 80.0, "b": 80.4, "c": 80.8, "d": 81.2, "e": 81.6, "f": 82.0}
+    wet = {k: 95.0 + (v - 80.0) * 3 for k, v in dry.items()}  # rain: everyone three times further apart
+    a, b = relative_gaps(dry), relative_gaps(wet)
+    assert a["a"] == 0.0
+    for k in dry:
+        assert abs(a[k] - b[k]) < 1e-9
+    assert relative_gaps({"a": 80.0, "b": 81.0}) == {}  # too few cars to say anything
+
+
+def test_lapped_cars_count_as_slower_and_retirements_dont_count():
+    starters = [
+        {"driver_id": "w", "classified": True, "position_order": 1, "laps": 50, "time_ms": 5_000_000.0},
+        {"driver_id": "s", "classified": True, "position_order": 2, "laps": 50, "time_ms": 5_010_000.0},
+        {"driver_id": "l", "classified": True, "position_order": 3, "laps": 49, "time_ms": None},
+        {"driver_id": "x", "classified": False, "position_order": 4, "laps": 12, "time_ms": None},
+    ]
+    t = race_pace_times(starters)
+    assert t["w"] < t["s"] < t["l"]
+    assert "x" not in t
+
+
+def test_fast_car_has_the_better_lap_time_pace(store):
+    hist = history_until(store, 2029, 6)
+    X = task_features(hist, 2029, 6, 6, "desert", [("a1", "alpha"), ("d2", "delta")], "race_pre")
+    i = TASK_FEATURES["race_pre"].index("t_qpace_rel")
+    assert X[0, i] == 0.0 < X[1, i]  # alpha is the quickest car in this field

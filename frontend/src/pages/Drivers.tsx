@@ -120,7 +120,7 @@ function Form({ form, n }: { form: DriverSeason["form"]; n: number }) {
             className="min-w-[3px] flex-1 rounded-t-[2px]"
             style={{
               height: f.pos ? `${Math.max(8, ((field - f.pos + 1) / field) * 100)}%` : "100%",
-              background: f.pos === 1 ? "var(--color-purple)" : f.pos ? "rgba(241,240,234,0.55)" : "rgba(242,65,58,0.35)",
+              background: f.pos === 1 ? "var(--color-purple)" : f.pos ? "color-mix(in srgb, var(--color-paint) 55%, transparent)" : "color-mix(in srgb, var(--color-kerb) 35%, transparent)",
             }}
           />
         ))}

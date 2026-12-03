@@ -102,7 +102,7 @@ export function ProbBar({ value, best = false, max = 1, className = "" }: { valu
     <span aria-hidden="true" className={`relative block h-1.5 w-full rounded-full bg-asphalt-750 ${className}`}>
       <span
         className="absolute inset-y-0 left-0 rounded-r-full"
-        style={{ width: `${w}%`, background: best ? "var(--color-purple)" : "rgba(241,240,234,0.62)" }}
+        style={{ width: `${w}%`, background: best ? "var(--color-purple)" : "color-mix(in srgb, var(--color-paint) 62%, transparent)" }}
       />
     </span>
   );

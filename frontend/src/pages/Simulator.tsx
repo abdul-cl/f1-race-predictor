@@ -140,7 +140,7 @@ function Controls(p: {
             max={maxFrom}
             value={p.fromRound}
             onChange={(e) => p.setFromRound(Number(e.target.value))}
-            className="w-full accent-[#b36bff]"
+            className="w-full accent-purple"
             aria-valuetext={`Round ${p.fromRound}${fromRace ? `, ${fromRace.race_name}` : ""}`}
           />
           <span className="flex justify-between text-xs text-asphalt-500">
@@ -166,7 +166,7 @@ function Controls(p: {
         </div>
         {hasSprints && p.system === "actual" && (
           <label className="flex items-center gap-2 pb-2 text-sm">
-            <input type="checkbox" checked={p.sprints} onChange={(e) => p.setSprints(e.target.checked)} className="h-4 w-4 accent-[#b36bff]" />
+            <input type="checkbox" checked={p.sprints} onChange={(e) => p.setSprints(e.target.checked)} className="h-4 w-4 accent-purple" />
             Count sprint races
           </label>
         )}
@@ -197,7 +197,7 @@ function Controls(p: {
                     step={0.25}
                     value={v}
                     onChange={(e) => p.setTeamAdj({ ...p.teamAdj, [t.id]: Number(e.target.value) })}
-                    className="accent-[#b36bff]"
+                    className="accent-purple"
                     aria-valuetext={v === 0 ? "No change" : `${v > 0 ? "Faster" : "Slower"} by ${Math.abs(v).toFixed(2)}`}
                   />
                   <span className={`tnum text-right ${v > 0 ? "text-green" : v < 0 ? "text-kerb" : "text-asphalt-500"}`}>

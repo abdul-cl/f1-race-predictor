@@ -194,25 +194,25 @@ function Calibration({ t }: { t: TaskReport }) {
   const bins = t.calibration;
   return (
     <figure>
-      <svg viewBox={`0 0 ${size} ${size}`} className="w-full max-w-[420px] rounded-lg" style={{ background: "#26292e" }} role="img"
+      <svg viewBox={`0 0 ${size} ${size}`} className="w-full max-w-[420px] rounded-lg bg-chart" role="img"
         aria-label="Calibration: predicted win probability against how often it happened">
         <g transform={`translate(${m},8)`}>
           {[0, 0.25, 0.5, 0.75, 1].map((v) => (
             <g key={v}>
-              <line x1={s(v)} x2={s(v)} y1={0} y2={s(1)} stroke="#3a3e45" />
-              <line x1={0} x2={s(1)} y1={s(1) - s(v)} y2={s(1) - s(v)} stroke="#3a3e45" />
+              <line x1={s(v)} x2={s(v)} y1={0} y2={s(1)} className="stroke-chart-grid" />
+              <line x1={0} x2={s(1)} y1={s(1) - s(v)} y2={s(1) - s(v)} className="stroke-chart-grid" />
               <text x={s(v)} y={s(1) + 16} textAnchor="middle" className="fill-asphalt-400 text-[10px]">{Math.round(v * 100)}%</text>
               <text x={-6} y={s(1) - s(v)} dy="0.32em" textAnchor="end" className="fill-asphalt-400 text-[10px]">{Math.round(v * 100)}%</text>
             </g>
           ))}
-          <line x1={0} y1={s(1)} x2={s(1)} y2={0} stroke="#8d939d" strokeWidth={1} />
-          <polyline fill="none" stroke="#b36bff" strokeWidth={2}
+          <line x1={0} y1={s(1)} x2={s(1)} y2={0} className="stroke-asphalt-400" strokeWidth={1} />
+          <polyline fill="none" className="stroke-purple" strokeWidth={2}
             points={bins.map((b) => `${s(b.predicted)},${s(1) - s(b.observed)}`).join(" ")} />
           {bins.map((b, i) => (
             <g key={i} onPointerEnter={() => setHover(i)} onPointerLeave={() => setHover(null)} tabIndex={0}
               onFocus={() => setHover(i)} onBlur={() => setHover(null)}>
               <circle cx={s(b.predicted)} cy={s(1) - s(b.observed)} r={12} fill="transparent" />
-              <circle cx={s(b.predicted)} cy={s(1) - s(b.observed)} r={4.5} fill="#b36bff" stroke="#26292e" strokeWidth={2} />
+              <circle cx={s(b.predicted)} cy={s(1) - s(b.observed)} r={4.5} className="fill-purple stroke-chart" strokeWidth={2} />
             </g>
           ))}
         </g>

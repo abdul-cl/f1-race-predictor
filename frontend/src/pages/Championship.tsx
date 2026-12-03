@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import SplitFlapText from "../components/bits/SplitFlapText";
@@ -41,7 +42,7 @@ export function Championship() {
             <DriverStandings c={c} />
             <TeamStandings c={c} />
           </div>
-          <Progress c={c} raceNames={raceNames} />
+          <Progress key={c.season} c={c} raceNames={raceNames} />
         </div>
       )}
     </Page>
@@ -64,7 +65,7 @@ function Closed({ c, isCurrent }: { c: Champ; isCurrent: boolean }) {
         aria-hidden="true"
         className="h-5"
         style={{
-          backgroundImage: "conic-gradient(#f1f0ea 25%, #1f2125 0 50%, #f1f0ea 0 75%, #1f2125 0)",
+          backgroundImage: "conic-gradient(var(--color-paint) 25%, var(--color-asphalt-900) 0 50%, var(--color-paint) 0 75%, var(--color-asphalt-900) 0)",
           backgroundSize: "20px 20px",
         }}
       />
@@ -199,20 +200,70 @@ function TeamStandings({ c }: { c: Champ }) {
   );
 }
 
+/** Points after every round. Up to six drivers at once, each keeping the line colour they were
+ * given for as long as they stay on the chart. The driver buttons double as the legend. */
 function Progress({ c, raceNames }: { c: Champ; raceNames: Record<number, string> }) {
-  const top = c.standings.drivers.slice(0, 6);
-  const series = top.map((d, i) => ({
-    id: d.driver_id,
-    label: d.code,
-    colour: SERIES[i],
-    points: c.standings.progression.progression.map((p) => ({ x: p.round, y: p.drivers[d.driver_id] ?? 0 })),
-  }));
+  const drivers = c.standings.drivers;
+  const rounds = c.standings.progression.progression;
+  const top = drivers.slice(0, SERIES.length).map((d, slot) => ({ id: d.driver_id, slot }));
+  const [picked, setPicked] = useState(top);
+  const isTop = picked.length === top.length && top.every((t) => picked.some((p) => p.id === t.id));
+
+  const toggle = (id: string) =>
+    setPicked((cur) => {
+      if (cur.some((p) => p.id === id)) return cur.length > 1 ? cur.filter((p) => p.id !== id) : cur;
+      if (cur.length >= SERIES.length) return cur;
+      const used = new Set(cur.map((p) => p.slot));
+      return [...cur, { id, slot: SERIES.findIndex((_, i) => !used.has(i)) }];
+    });
+
+  const series = drivers
+    .filter((d) => picked.some((p) => p.id === d.driver_id))
+    .map((d) => ({
+      id: d.driver_id,
+      label: d.code,
+      colour: SERIES[picked.find((p) => p.id === d.driver_id)!.slot],
+      points: rounds.map((r) => ({ x: r.round, y: r.drivers[d.driver_id] ?? 0 })),
+    }));
+
   return (
     <section>
-      <SectionTitle note="Points after each round for the top six. Hover for the totals.">How the title fight unfolded</SectionTitle>
+      <SectionTitle note="Points after each round. Pick up to six drivers to compare, and hover the chart for the totals.">
+        How the title fight unfolded
+      </SectionTitle>
+      <div className="mb-5 flex flex-wrap items-center gap-1.5" role="group" aria-label="Drivers on the chart">
+        {drivers.map((d) => {
+          const p = picked.find((x) => x.id === d.driver_id);
+          const full = !p && picked.length >= SERIES.length;
+          return (
+            <button
+              key={d.driver_id}
+              type="button"
+              aria-pressed={!!p}
+              disabled={full}
+              onClick={() => toggle(d.driver_id)}
+              aria-label={`${d.name}, ${points(d.points)} points`}
+              title={full ? "Six drivers is the most the chart can show at once" : `${d.name}, ${points(d.points)} points`}
+              className={`flex items-center gap-2 rounded-md border px-2 py-1 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-35 ${
+                p ? "border-asphalt-500 bg-asphalt-800 text-paint" : "border-asphalt-750 text-asphalt-400 hover:border-asphalt-600 hover:text-paint"
+              }`}
+            >
+              <TeamStripe colour={d.team.colour} className="h-4" />
+              <span className="font-semibold">{d.code}</span>
+              {p && <span aria-hidden="true" className="h-[3px] w-4 rounded-full" style={{ background: SERIES[p.slot] }} />}
+            </button>
+          );
+        })}
+        {!isTop && (
+          <button type="button" onClick={() => setPicked(top)} className="ml-1 px-2 py-1 text-sm text-asphalt-400 underline underline-offset-2 hover:text-paint">
+            Back to the top six
+          </button>
+        )}
+      </div>
       <LineChart
         series={series}
-        title={`${c.season} championship points by round, top six drivers`}
+        legend={false}
+        title={`${c.season} championship points by round: ${series.map((s) => s.label).join(", ")}`}
         yLabel="Points"
         xTick={(r) => `R${r}`}
         xLabel={(r) => `Round ${r}${raceNames[r] ? `, ${raceNames[r]}` : ""}`}

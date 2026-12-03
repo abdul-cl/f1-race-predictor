@@ -4,6 +4,7 @@ import { NavLink, Outlet, useLocation } from "react-router";
 import { ScrollTrigger, scrollToTop, startLenis } from "../lib/motion";
 import { useOverview } from "../lib/queries";
 import { NextSession } from "./NextSession";
+import { ThemeToggle } from "./ThemeToggle";
 import { Wordmark } from "./Wordmark";
 
 const LINKS = [
@@ -55,12 +56,14 @@ export function Layout() {
               </NavLink>
             ))}
           </nav>
-          <div className="ml-auto hidden md:block lg:hidden xl:block">
+          <div className="ml-auto flex items-center gap-2">
+          <div className="hidden md:mr-2 md:block lg:hidden xl:block">
             <NextSession />
           </div>
+          <ThemeToggle />
           <button
             type="button"
-            className="ml-auto rounded-md p-2 text-asphalt-300 hover:text-paint md:ml-0 lg:hidden"
+            className="rounded-md p-2 text-asphalt-300 hover:text-paint lg:hidden"
             aria-expanded={open}
             aria-controls="mobile-nav"
             onClick={() => setOpen((o) => !o)}
@@ -74,6 +77,7 @@ export function Layout() {
               )}
             </svg>
           </button>
+          </div>
         </div>
         {open && (
           <nav id="mobile-nav" aria-label="Main" className="border-t border-asphalt-750 px-5 py-3 lg:hidden">

@@ -1,9 +1,13 @@
 import { scaleLinear } from "d3-scale";
 import { area, line } from "d3-shape";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-/** Categorical slots, validated for colour-blind separation on the chart surface (#26292e). */
-export const SERIES = ["#3987e5", "#d95926", "#199e70", "#c98500", "#d55181", "#0ca30c"];
+import { gsap, ScrollTrigger, useReducedMotion } from "../lib/motion";
+
+/** Categorical slots (CSS variables, so they follow the theme). Validated for colour-blind
+ * separation on the chart surface in both themes; use them in this order and keep a series on
+ * the same slot when others come and go. */
+export const SERIES = [1, 2, 3, 4, 5, 6].map((i) => `var(--color-series-${i})`);
 
 export interface Series {
   id: string;
@@ -25,6 +29,20 @@ function useWidth<T extends HTMLElement>() {
   return [ref, w] as const;
 }
 
+/** y of a series at data-x `xv`, interpolating between its points (solid, then projected). */
+function yAt(s: Series, xv: number): number | null {
+  const pts = [...s.points, ...(s.projected ?? [])];
+  if (!pts.length || xv < pts[0].x) return null;
+  for (let i = 1; i < pts.length; i++) {
+    if (xv <= pts[i].x) {
+      const a = pts[i - 1];
+      const b = pts[i];
+      return a.y + ((b.y - a.y) * (xv - a.x)) / Math.max(b.x - a.x, 1e-9);
+    }
+  }
+  return pts[pts.length - 1].y;
+}
+
 export function LineChart({
   series,
   height = 340,
@@ -34,6 +52,8 @@ export function LineChart({
   formatY = (v) => String(Math.round(v)),
   title,
   endLabels = true,
+  legend = true,
+  animate = true,
 }: {
   series: Series[];
   height?: number;
@@ -43,9 +63,24 @@ export function LineChart({
   formatY?: (v: number) => string;
   title: string;
   endLabels?: boolean;
+  /** false when something next to the chart already says which line is which */
+  legend?: boolean;
+  /** draw the frame, then the lines, the first time the chart scrolls into view; redraw the lines when they change */
+  animate?: boolean;
 }) {
+  const reduced = useReducedMotion();
+  const motion = animate && !reduced;
   const [ref, width] = useWidth<HTMLDivElement>();
   const [hoverX, setHoverX] = useState<number | null>(null);
+  const [table, setTable] = useState(false);
+  const clipId = `clip-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const frameRef = useRef<SVGGElement>(null);
+  const clipRef = useRef<SVGRectElement>(null);
+  const headsRef = useRef<SVGGElement>(null);
+  const endsRef = useRef<SVGGElement>(null);
+  const drawn = useRef(false);
+  const tl = useRef<gsap.core.Timeline | null>(null);
+
   const m = { top: 28, right: endLabels ? 64 : 20, bottom: 30, left: 44 };
   const innerW = Math.max(200, width - m.left - m.right);
   const innerH = height - m.top - m.bottom;
@@ -58,10 +93,15 @@ export function LineChart({
     });
     return [...s].sort((a, b) => a - b);
   }, [series]);
-  const maxY = Math.max(1, ...series.flatMap((s) => [...s.points.map((p) => p.y), ...(s.projected ?? []).map((p) => p.hi)]));
+  // the frame is built for the lines on show; when they change it glides to the new range
+  const { top, ticks } = useMemo(() => {
+    const maxY = Math.max(1, ...series.flatMap((s) => [...s.points.map((p) => p.y), ...(s.projected ?? []).map((p) => p.hi)]));
+    const sc = scaleLinear().domain([0, maxY]).nice(5);
+    return { top: sc.domain()[1], ticks: sc.ticks(5) };
+  }, [series]);
+  const [yTop, setYTop] = useState(top);
   const x = scaleLinear().domain([allX[0] ?? 0, allX[allX.length - 1] ?? 1]).range([0, innerW]);
-  const y = scaleLinear().domain([0, maxY]).nice(5).range([innerH, 0]);
-  const ticks = y.ticks(5);
+  const y = scaleLinear().domain([0, yTop]).range([innerH, 0]);
   // straight segments: the data are discrete rounds / seasons, a smoothed curve would invent values in between
   const lineGen = line<{ x: number; y: number }>().x((p) => x(p.x)).y((p) => y(p.y));
   const bandGen = area<{ x: number; lo: number; hi: number }>().x((p) => x(p.x)).y0((p) => y(p.lo)).y1((p) => y(p.hi));
@@ -82,7 +122,105 @@ export function LineChart({
   const valueAt = (s: Series, xv: number) =>
     s.points.find((p) => p.x === xv)?.y ?? s.projected?.find((p) => p.x === xv)?.y ?? null;
 
+  // ---------------------------------------------------------------- drawing
+  // the animation reads the latest geometry through this ref, so a resize mid-draw stays right
+  const geo = useRef({ x, y, series, allX, innerW });
+  geo.current = { x, y, series, allX, innerW };
+
+  /** Reveal the lines up to fraction `p` of the x range; a dot rides the front of each line. */
+  const place = (p: number) => {
+    const g = geo.current;
+    if (!g.allX.length) return;
+    const x0 = g.allX[0];
+    const xv = x0 + p * (g.allX[g.allX.length - 1] - x0);
+    clipRef.current?.setAttribute("width", String(Math.max(0, g.x(xv) + 6)));
+    headsRef.current?.querySelectorAll<SVGCircleElement>("circle[data-id]").forEach((c) => {
+      const s = g.series.find((se) => se.id === c.dataset.id);
+      const v = s ? yAt(s, xv) : null;
+      c.style.opacity = v == null ? "0" : "1";
+      if (v != null) {
+        c.setAttribute("cx", String(g.x(xv)));
+        c.setAttribute("cy", String(g.y(v)));
+      }
+    });
+  };
+
+  const drawLines = () => {
+    const state = { p: 0 };
+    place(0);
+    gsap.set(endsRef.current, { autoAlpha: 0 });
+    gsap.set(headsRef.current, { autoAlpha: 1 });
+    return gsap
+      .timeline()
+      .to(state, { p: 1, duration: 1.9, ease: "power1.inOut", onUpdate: () => place(state.p) })
+      .to(headsRef.current, { autoAlpha: 0, duration: 0.25 })
+      .to(endsRef.current, { autoAlpha: 1, duration: 0.4 }, "<");
+  };
+
+  // before the chart is seen: frame folded away, lines hidden
+  useLayoutEffect(() => {
+    if (!motion || drawn.current) return;
+    const frame = frameRef.current;
+    if (!frame) return;
+    gsap.set(frame.querySelectorAll("[data-grid]"), { scaleX: 0, transformOrigin: "0% 50%" });
+    gsap.set(frame.querySelectorAll("[data-axis]"), { autoAlpha: 0 });
+    gsap.set(endsRef.current, { autoAlpha: 0 });
+    place(0);
+  });
+
+  // first time in view: build the frame, then draw the lines
+  useEffect(() => {
+    if (!motion) return;
+    const el = ref.current;
+    if (!el) return;
+    const st = ScrollTrigger.create({
+      trigger: el,
+      start: "top 82%",
+      once: true,
+      onEnter: () => {
+        const frame = frameRef.current;
+        if (!frame) return;
+        drawn.current = true;
+        tl.current?.kill();
+        tl.current = gsap
+          .timeline()
+          .to(frame.querySelectorAll("[data-grid]"), { scaleX: 1, duration: 0.7, stagger: 0.06, ease: "power2.out" })
+          .to(frame.querySelectorAll("[data-axis]"), { autoAlpha: 1, duration: 0.35, stagger: 0.012 }, "<0.15")
+          .add(drawLines(), "-=0.25");
+      },
+    });
+    return () => st.kill();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [motion]);
+
+  // the lines changed: glide the frame to the new range, then draw them again
+  const signature = series.map((s) => `${s.id}:${s.points.length}:${s.points[s.points.length - 1]?.y ?? ""}:${s.projected?.length ?? 0}`).join("|");
+  const yTopRef = useRef(yTop);
+  yTopRef.current = yTop;
+  useEffect(() => {
+    if (!motion || !drawn.current) {
+      setYTop(top);
+      return;
+    }
+    tl.current?.kill();
+    place(0);
+    gsap.set(endsRef.current, { autoAlpha: 0 });
+    const range = { v: yTopRef.current };
+    const t = gsap.timeline();
+    if (Math.abs(range.v - top) > 1e-9) {
+      t.to(range, { v: top, duration: 0.5, ease: "power2.inOut", onUpdate: () => setYTop(range.v) });
+    }
+    t.add(drawLines());
+    tl.current = t;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signature, top, motion]);
+
+  useEffect(() => () => {
+    tl.current?.kill();
+  }, []);
+
   const onMove = (e: React.PointerEvent<SVGRectElement>) => {
+    if (motion && !drawn.current) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const xv = x.invert(e.clientX - rect.left);
     let best = allX[0];
@@ -93,79 +231,108 @@ export function LineChart({
   return (
     <figure>
       <figcaption className="sr-only">{title}</figcaption>
-      <ul className="mb-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-asphalt-300" aria-label="Legend">
-        {series.map((s) => (
-          <li key={s.id} className="flex items-center gap-2">
-            <span aria-hidden="true" className="inline-block h-0.5 w-4 rounded" style={{ background: s.colour }} />
-            {s.label}
-          </li>
-        ))}
-        {series.some((s) => s.projected?.length) && (
-          <li className="flex items-center gap-2 text-asphalt-400">
-            <svg width="16" height="4" aria-hidden="true"><path d="M0 2h16" stroke="currentColor" strokeWidth="2" strokeDasharray="4 3" /></svg>
-            Simulated (median, band = 80% of outcomes)
-          </li>
-        )}
-      </ul>
-      <div ref={ref} className="relative w-full rounded-lg p-2" style={{ background: "#26292e" }}>
+      {legend && (
+        <ul className="mb-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-asphalt-300" aria-label="Legend">
+          {series.map((s) => (
+            <li key={s.id} className="flex items-center gap-2">
+              <span aria-hidden="true" className="inline-block h-0.5 w-4 rounded" style={{ background: s.colour }} />
+              {s.label}
+            </li>
+          ))}
+          {series.some((s) => s.projected?.length) && (
+            <li className="flex items-center gap-2 text-asphalt-400">
+              <svg width="16" height="4" aria-hidden="true"><path d="M0 2h16" stroke="currentColor" strokeWidth="2" strokeDasharray="4 3" /></svg>
+              Simulated (median, band = 80% of outcomes)
+            </li>
+          )}
+        </ul>
+      )}
+      <div ref={ref} className="relative w-full rounded-lg bg-chart p-2">
         <svg width={width} height={height} role="img" aria-label={title} className="block overflow-visible">
+          {motion && (
+            <defs>
+              <clipPath id={clipId}>
+                <rect ref={clipRef} x={-6} y={-m.top} height={innerH + m.top + m.bottom} />
+              </clipPath>
+            </defs>
+          )}
           <g transform={`translate(${m.left},${m.top})`}>
-            {ticks.map((t) => (
-              <g key={t} transform={`translate(0,${y(t)})`}>
-                <line x2={innerW} stroke="#3a3e45" strokeWidth="1" />
-                <text x={-8} dy="0.32em" textAnchor="end" className="fill-asphalt-400 text-[11px] tnum">
-                  {formatY(t)}
+            <g ref={frameRef}>
+              {ticks.map((t) => {
+                const ty = y(t);
+                if (ty < -0.5) return null; // still above the frame while it glides to a smaller range
+                return (
+                  <g key={t} transform={`translate(0,${ty})`}>
+                    <line data-grid x2={innerW} className="stroke-chart-grid" strokeWidth="1" />
+                    <text data-axis x={-8} dy="0.32em" textAnchor="end" className="fill-asphalt-400 text-[11px] tnum">
+                      {formatY(t)}
+                    </text>
+                  </g>
+                );
+              })}
+              <text data-axis x={-m.left + 2} y={-16} className="fill-asphalt-500 text-[11px]">{yLabel}</text>
+              {allX.filter((_, i) => i % xStep === 0).map((v) => (
+                <text data-axis key={v} x={x(v)} y={innerH + 20} textAnchor="middle" className="fill-asphalt-400 text-[11px] tnum">
+                  {xTick(v)}
                 </text>
-              </g>
-            ))}
-            <text x={-m.left + 2} y={-16} className="fill-asphalt-500 text-[11px]">{yLabel}</text>
-            {allX.filter((_, i) => i % xStep === 0).map((v) => (
-              <text key={v} x={x(v)} y={innerH + 20} textAnchor="middle" className="fill-asphalt-400 text-[11px] tnum">
-                {xTick(v)}
-              </text>
-            ))}
+              ))}
+            </g>
 
-            {series.map((s) =>
-              s.projected?.length ? (
-                <path key={`b-${s.id}`} d={bandGen(s.projected) ?? ""} fill={s.colour} opacity={0.1} />
-              ) : null,
-            )}
-            {series.map((s) => (
-              <g key={s.id}>
-                <path d={lineGen(s.points) ?? ""} fill="none" stroke={s.colour} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-                {s.projected?.length ? (
-                  <path
-                    d={lineGen([...(s.points.length ? [s.points[s.points.length - 1]] : []), ...s.projected]) ?? ""}
-                    fill="none"
-                    stroke={s.colour}
-                    strokeWidth={2}
-                    strokeDasharray="5 4"
-                  />
-                ) : null}
-              </g>
-            ))}
-
-            {ends.map((e) => {
-              const s = series.find((se) => se.id === e.id)!;
-              return (
-                <g key={`l-${e.id}`}>
-                  {endLabels && Math.abs((e.y as number) - e.y0) > 2 && (
-                    <path d={`M${e.x0 + 4},${e.y0} L${e.x0 + 12},${e.y}`} stroke="#6b717c" strokeWidth={1} />
-                  )}
-                  <circle cx={e.x0} cy={e.y0} r={4} fill={s.colour} stroke="#26292e" strokeWidth={2} />
-                  {endLabels && (
-                    <text x={e.x0 + 14} y={e.y} dy="0.32em" className="fill-paint text-[12px] font-semibold">{e.label}</text>
-                  )}
+            <g clipPath={motion ? `url(#${clipId})` : undefined}>
+              {series.map((s) =>
+                s.projected?.length ? (
+                  <path key={`b-${s.id}`} d={bandGen(s.projected) ?? ""} style={{ fill: s.colour }} opacity={0.1} />
+                ) : null,
+              )}
+              {series.map((s) => (
+                <g key={s.id}>
+                  <path d={lineGen(s.points) ?? ""} fill="none" style={{ stroke: s.colour }} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+                  {s.projected?.length ? (
+                    <path
+                      d={lineGen([...(s.points.length ? [s.points[s.points.length - 1]] : []), ...s.projected]) ?? ""}
+                      fill="none"
+                      style={{ stroke: s.colour }}
+                      strokeWidth={2}
+                      strokeDasharray="5 4"
+                    />
+                  ) : null}
                 </g>
-              );
-            })}
+              ))}
+            </g>
+
+            {motion && (
+              <g ref={headsRef} pointerEvents="none">
+                {series.map((s) => (
+                  <circle key={s.id} data-id={s.id} r={4.5} className="stroke-chart" strokeWidth={2} style={{ fill: s.colour, opacity: 0 }} />
+                ))}
+              </g>
+            )}
+
+            <g ref={endsRef}>
+              {ends.map((e) => {
+                const s = series.find((se) => se.id === e.id)!;
+                return (
+                  <g key={`l-${e.id}`}>
+                    {endLabels && Math.abs((e.y as number) - e.y0) > 2 && (
+                      <path d={`M${e.x0 + 4},${e.y0} L${e.x0 + 12},${e.y}`} className="stroke-asphalt-500" strokeWidth={1} />
+                    )}
+                    <circle cx={e.x0} cy={e.y0} r={4} className="stroke-chart" strokeWidth={2} style={{ fill: s.colour }} />
+                    {endLabels && (
+                      <text x={e.x0 + 14} y={e.y} dy="0.32em" className="fill-paint text-[12px] font-semibold">{e.label}</text>
+                    )}
+                  </g>
+                );
+              })}
+            </g>
 
             {hoverX != null && (
               <g pointerEvents="none">
-                <line x1={x(hoverX)} x2={x(hoverX)} y2={innerH} stroke="#8d939d" strokeWidth={1} />
+                <line x1={x(hoverX)} x2={x(hoverX)} y2={innerH} className="stroke-asphalt-400" strokeWidth={1} />
                 {series.map((s) => {
                   const v = valueAt(s, hoverX);
-                  return v == null ? null : <circle key={s.id} cx={x(hoverX)} cy={y(v)} r={4} fill={s.colour} stroke="#26292e" strokeWidth={2} />;
+                  return v == null ? null : (
+                    <circle key={s.id} cx={x(hoverX)} cy={y(v)} r={4} className="stroke-chart" strokeWidth={2} style={{ fill: s.colour }} />
+                  );
                 })}
               </g>
             )}
@@ -198,6 +365,34 @@ export function LineChart({
           </div>
         )}
       </div>
+      <button type="button" className="mt-2 text-sm text-asphalt-400 underline underline-offset-2 hover:text-paint" onClick={() => setTable((t) => !t)}>
+        {table ? "Hide the numbers" : "Show the numbers"}
+      </button>
+      {table && (
+        <div className="mt-2 max-h-80 overflow-auto rounded-lg border border-asphalt-750">
+          <table className="tnum w-full text-right text-sm">
+            <thead className="sticky top-0 bg-asphalt-850 text-asphalt-400">
+              <tr>
+                <th scope="col" className="px-3 py-2 text-left font-medium">{yLabel}</th>
+                {series.map((s) => (
+                  <th key={s.id} scope="col" className="px-3 py-2 font-medium">{s.label}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {allX.map((xv) => (
+                <tr key={xv} className="border-t border-asphalt-750">
+                  <th scope="row" className="px-3 py-1.5 text-left font-normal text-asphalt-300">{xLabel(xv)}</th>
+                  {series.map((s) => {
+                    const v = valueAt(s, xv);
+                    return <td key={s.id} className="px-3 py-1.5">{v == null ? "" : formatY(v)}</td>;
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </figure>
   );
 }

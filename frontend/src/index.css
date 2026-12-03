@@ -31,10 +31,82 @@
   --color-pit: #ffc72c;
   --color-kerb: #f2413a;
 
+  /* charts: their own surface and a recessive grid */
+  --color-chart: #26292e;
+  --color-chart-grid: #3a3e45;
+
   --ease-flag: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
+/*
+  Light theme: the printed timing sheet. White paper on pale concrete, black ink, and the
+  timing colours deepened until they read as text on white. Every colour utility follows,
+  because the utilities only ever point at these variables.
+*/
 @layer base {
+  /* Plain variables (no utility classes use them, so they live outside @theme, which only
+     outputs what classes use). */
+  :root {
+    --color-focus: #ffc72c;
+    /* six categorical chart slots, validated for colour-blind separation on the chart surface
+       (and re-validated separately for the light theme below) */
+    --color-series-1: #3987e5;
+    --color-series-2: #d95926;
+    --color-series-3: #199e70;
+    --color-series-4: #c98500;
+    --color-series-5: #d55181;
+    --color-series-6: #0ca30c;
+    /* heatmap ramp: dark theme runs dark -> light purple (low values sink into the surface) */
+    --heat-l0: 0.275;
+    --heat-dir: 1;
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --color-asphalt-950: #ffffff;
+    --color-asphalt-900: #eceef1;
+    --color-asphalt-850: #f8f9fa;
+    --color-asphalt-800: #e2e5e9;
+    --color-asphalt-750: #d5d9de;
+    --color-asphalt-700: #c3c9d0;
+    --color-asphalt-600: #a2aab3;
+    --color-asphalt-500: #67707b;
+    --color-asphalt-400: #525a65;
+    --color-asphalt-300: #353c45;
+    --color-paint: #14161a;
+
+    --color-purple: #7433e8;
+    --color-purple-deep: #5b21b6;
+    --color-green: #12753a;
+    --color-pit: #f5b400;
+    --color-kerb: #c62a1f;
+    --color-focus: #7433e8;
+
+    --color-chart: #ffffff;
+    --color-chart-grid: #e3e6ea;
+    --color-series-1: #2a78d6;
+    --color-series-2: #eb6834;
+    --color-series-3: #1baf7a;
+    --color-series-4: #eda100;
+    --color-series-5: #e87ba4;
+    --color-series-6: #008300;
+
+    /* light theme: near-white -> deep purple */
+    --heat-l0: 0.975;
+    --heat-dir: -1;
+  }
+  :root[data-theme="light"] body {
+    background-image:
+      radial-gradient(rgba(20, 22, 26, 0.035) 1px, transparent 1px),
+      radial-gradient(rgba(255, 255, 255, 0.7) 1px, transparent 1px);
+  }
+
+  /* switching theme: a wipe from the switch itself (see lib/theme.ts) */
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+
   html {
     color-scheme: dark;
     background: var(--color-asphalt-900);
@@ -59,7 +131,7 @@
     color: #fff;
   }
   :focus-visible {
-    outline: 2px solid var(--color-pit);
+    outline: 2px solid var(--color-focus);
     outline-offset: 2px;
   }
   a {
@@ -114,6 +186,9 @@
   }
   .btn-primary:hover {
     background: #ffffff;
+  }
+  :root[data-theme="light"] .btn-primary:hover {
+    background: #2f343b;
   }
   .btn-ghost {
     border: 1px solid var(--color-asphalt-600);

@@ -23,6 +23,12 @@ from .lineage import lineage_of
 
 # ---------------------------------------------------------------- features
 
+# Lap-time pace, from qualifying times, race finishing gaps and fastest laps. Positions say who
+# was ahead; these say by how much (a car 0.1s clear and one 0.8s clear both finish first).
+PACE_FEATURES = [
+    "d_qpace", "d_qpace_rel", "d_rpace",
+    "t_qpace", "t_qpace_rel", "t_qpace_trend", "t_rpace", "t_rpace_rel", "t_flpace_rel",
+]
 COMMON_FEATURES = [
     "d_race_form", "d_quali_form", "d_points_form", "d_dnf_rate", "d_gain", "d_tm_q", "d_tm_r",
     "d_win_rate", "d_podium_rate", "d_exp", "d_rookie", "d_track", "d_track_n", "d_season_share",
@@ -30,6 +36,7 @@ COMMON_FEATURES = [
     "t_track_n", "t_new_team", "t_season_share",
     "c_grid_corr", "c_dnf_rate", "c_visits",
     "ctx_progress", "ctx_new_regs", "ctx_season_done", "ctx_field",
+    *PACE_FEATURES,
 ]
 FP_FEATURES = ["fp_best", "fp_long", "fp_rank", "fp_mask", "fp_long_mask"]
 SPRINT_FEATURES = ["sprint_norm", "sprint_mask"]
@@ -38,7 +45,8 @@ GRID_FEATURES = ["grid_norm", "grid_log", "pitlane", "q_norm", "q_mask", "q_gap"
 TASK_FEATURES = {
     "quali": COMMON_FEATURES + FP_FEATURES + SPRINT_FEATURES,
     "race": COMMON_FEATURES + FP_FEATURES + SPRINT_FEATURES + GRID_FEATURES,
-    "race_pre": COMMON_FEATURES,
+    # before qualifying: practice (and a sprint, when it runs before qualifying) is already known
+    "race_pre": COMMON_FEATURES + FP_FEATURES + SPRINT_FEATURES,
 }
 
 # Human-readable groups, used to explain predictions.
@@ -48,11 +56,12 @@ FEATURE_GROUPS = {
     "Practice pace": FP_FEATURES,
     "Sprint result": SPRINT_FEATURES,
     "Driver form": ["d_race_form", "d_quali_form", "d_points_form", "d_gain", "d_win_rate",
-                    "d_podium_rate", "d_season_share"],
+                    "d_podium_rate", "d_season_share", "d_qpace", "d_qpace_rel", "d_rpace"],
     "Beating the teammate": ["d_tm_q", "d_tm_r"],
     "Experience": ["d_exp", "d_rookie"],
     "Car performance": ["t_race_form", "t_quali_best", "t_quali_mean", "t_points_form",
-                        "t_season_share", "t_new_team"],
+                        "t_season_share", "t_new_team", "t_qpace", "t_qpace_rel", "t_qpace_trend",
+                        "t_rpace", "t_rpace_rel", "t_flpace_rel"],
     "Track record": ["d_track", "d_track_n", "t_track", "t_track_n"],
     "Reliability": ["d_dnf_rate", "t_dnf_rate"],
     "Circuit & season": ["c_grid_corr", "c_dnf_rate", "c_visits", "ctx_progress", "ctx_new_regs",
@@ -69,6 +78,11 @@ PRIOR_WIN = 0.02
 PRIOR_PODIUM = 0.08
 TRACK_K = 1.5           # pseudo-visits pulling a track record towards current form
 CIRCUIT_K = 3.0
+PRIOR_PACE = 1.1        # lap-time pace is measured in "median gaps": 0 = fastest car, 1 = a median car
+PRIOR_TEAM_PACE = 1.2
+PACE_CAP = 3.0          # anything slower than 3 median gaps is a problem, not pace
+# How much of last season's lap-time pace survives a rules reset (None: the same as other form).
+PACE_CARRYOVER_NEW_REGS: float | None = None
 
 
 def _alpha(halflife: float) -> float:
@@ -80,6 +94,7 @@ A_DRV_SLOW = _alpha(15)
 A_TM = _alpha(8)
 A_TEAM = _alpha(5)
 A_TEAM_SLOW = _alpha(12)
+A_TEAM_FAST = _alpha(2)  # last couple of weekends: is the car getting quicker (upgrades) or slower?
 
 
 class Ewm:
@@ -114,6 +129,8 @@ class DriverState:
     tm_r: Ewm = field(default_factory=Ewm)
     win: Ewm = field(default_factory=Ewm)
     podium: Ewm = field(default_factory=Ewm)
+    qpace: Ewm = field(default_factory=Ewm)
+    rpace: Ewm = field(default_factory=Ewm)
     starts: int = 0
     tracks: dict = field(default_factory=dict)
 
@@ -125,6 +142,10 @@ class TeamState:
     quali_mean: Ewm = field(default_factory=Ewm)
     points: Ewm = field(default_factory=Ewm)
     dnf: Ewm = field(default_factory=Ewm)
+    qpace: Ewm = field(default_factory=Ewm)
+    qpace_fast: Ewm = field(default_factory=Ewm)
+    rpace: Ewm = field(default_factory=Ewm)
+    flpace: Ewm = field(default_factory=Ewm)
     races: int = 0
     tracks: dict = field(default_factory=dict)
 
@@ -136,10 +157,53 @@ class EventResult:
     season: int
     round: int
     circuit_id: str
-    # starters: driver_id, constructor_id, grid (0 = pit lane), position_order, classified, points
+    # starters: driver_id, constructor_id, grid (0 = pit lane), position_order, classified, points,
+    # laps, time_ms (race time, lead-lap finishers only), fl_ms (fastest lap)
     race: list[dict]
-    quali: list[dict]          # driver_id, constructor_id, position
+    quali: list[dict]          # driver_id, constructor_id, position, best_ms (fastest lap of Q1-Q3)
     sprint: list[dict]         # driver_id, constructor_id, points
+
+
+def _trend(fast: Ewm, slow: Ewm) -> float:
+    """Recent pace minus longer-run pace (negative = the car is getting quicker), without priors
+    (a prior would pull the short average harder and fake a trend). Shrunk while data is thin."""
+    if fast.den < 1e-9 or slow.den < 1e-9:
+        return 0.0
+    return (fast.num / fast.den - slow.num / slow.den) * fast.den / (fast.den + 1.0)
+
+
+def relative_gaps(times: dict[str, float], min_cars: int = 6) -> dict[str, float]:
+    """Each car's gap to the fastest, measured in the field's median gap (0 = fastest, 1 = a typical car).
+
+    Dividing by the spread of the field makes a wet session (everyone seconds apart) and a dry
+    one, or a tight era and a spread-out one, comparable."""
+    times = {d: t for d, t in times.items() if t and t > 0 and math.isfinite(t)}
+    if len(times) < min_cars:
+        return {}
+    best = min(times.values())
+    gaps = {d: t / best - 1.0 for d, t in times.items()}
+    med = float(np.median(list(gaps.values())))
+    if med <= 1e-6:
+        return {}
+    return {d: min(g / med, PACE_CAP) for d, g in gaps.items()}
+
+
+def race_pace_times(starters: list[dict]) -> dict[str, float]:
+    """Race time over the full distance for each classified car (lapped cars extrapolated)."""
+    winner = next((r for r in starters if r["classified"] and r["position_order"] == 1), None)
+    if not winner or not winner.get("time_ms") or not winner.get("laps"):
+        return {}
+    wt, wl = float(winner["time_ms"]), int(winner["laps"])
+    out = {}
+    for r in starters:
+        laps, t = r.get("laps") or 0, r.get("time_ms")
+        if not r["classified"] or laps <= 0:
+            continue
+        if laps >= wl and t and t >= wt:
+            out[r["driver_id"]] = float(t)
+        elif laps < wl:  # a lapped car took about the winner's time for (laps + half a lap)
+            out[r["driver_id"]] = wt * wl / (laps + 0.5)
+    return out
 
 
 def _spearman(a: np.ndarray, b: np.ndarray) -> float | None:
@@ -173,13 +237,21 @@ class History:
         new_regs = season in config.NEW_REGULATION_SEASONS
         team_f = 0.15 if new_regs else 0.35
         drv_f = 0.5 if new_regs else 0.7
+        # a new set of rules means new cars: last year's lap times can say little about them
+        pace_team_f, pace_drv_f = team_f, drv_f
+        if new_regs and PACE_CARRYOVER_NEW_REGS is not None:
+            pace_team_f = pace_drv_f = PACE_CARRYOVER_NEW_REGS
         for t in self.teams.values():
             for e in (t.race, t.quali_best, t.quali_mean, t.points):
                 e.decay(team_f)
+            for e in (t.qpace, t.qpace_fast, t.rpace, t.flpace):
+                e.decay(pace_team_f)
             t.dnf.decay(0.6)
         for d in self.drivers.values():
             for e in (d.race, d.quali, d.points, d.gain, d.win, d.podium):
                 e.decay(drv_f)
+            for e in (d.qpace, d.rpace):
+                e.decay(pace_drv_f)
             d.dnf.decay(0.6)
         self.season = season
         self.season_points = {}
@@ -212,7 +284,19 @@ class History:
             n / 24.0,
         ]
         rows = []
+        pace = []
         for driver_id, constructor_id in entrants:
+            d = self.drivers.get(driver_id) or DriverState()
+            t = self.teams.get(lineage_of(constructor_id)) or TeamState()
+            t_q = t.qpace.value(PRIOR_TEAM_PACE)
+            pace.append((d.qpace.value(PRIOR_PACE), d.rpace.value(PRIOR_PACE), t_q, _trend(t.qpace_fast, t.qpace),
+                         t.rpace.value(PRIOR_TEAM_PACE), t.flpace.value(PRIOR_TEAM_PACE)))
+        # "rel" = gap to the quickest in this field, which is what decides who wins
+        best_dq = min((p[0] for p in pace), default=0.0)
+        best_tq = min((p[2] for p in pace), default=0.0)
+        best_tr = min((p[4] for p in pace), default=0.0)
+        best_tf = min((p[5] for p in pace), default=0.0)
+        for (driver_id, constructor_id), (dq, dr, tq, trend, tr, tf) in zip(entrants, pace):
             d = self.drivers.get(driver_id) or DriverState()
             lin = lineage_of(constructor_id)
             t = self.teams.get(lin) or TeamState()
@@ -248,6 +332,9 @@ class History:
                 c_dnf,
                 min(len(corr_hist), 15) / 15.0,
                 *ctx,
+                # lap-time pace (PACE_FEATURES)
+                dq, dq - best_dq, dr,
+                tq, tq - best_tq, trend, tr, tr - best_tr, tf - best_tf,
             ])
         return np.asarray(rows, dtype=np.float32)
 
@@ -274,6 +361,22 @@ class History:
                 vals = [qn[m] for m in members]
                 t.quali_best.add(min(vals), A_TEAM)
                 t.quali_mean.add(float(np.mean(vals)), A_TEAM)
+
+        # one-lap pace: each car's best qualifying lap, in median gaps to pole
+        q_pace = relative_gaps({r["driver_id"]: r.get("best_ms") for r in ev.quali})
+        if q_pace:
+            team_best: dict[str, float] = {}
+            for r in ev.quali:
+                v = q_pace.get(r["driver_id"])
+                if v is None:
+                    continue
+                self.drivers.setdefault(r["driver_id"], DriverState()).qpace.add(v, A_DRV)
+                lin = lineage_of(r["constructor_id"])
+                team_best[lin] = min(v, team_best.get(lin, math.inf))
+            for lin, v in team_best.items():
+                t = self.teams.setdefault(lin, TeamState())
+                t.qpace.add(v, A_TEAM)
+                t.qpace_fast.add(v, A_TEAM_FAST)
 
         # race
         starters = ev.race
@@ -321,6 +424,20 @@ class History:
                     hist.append(float(np.mean(fin)))
                     del hist[:-4]
 
+            # race pace: time over the race distance, and each car's fastest lap
+            r_pace = relative_gaps(race_pace_times(starters))
+            fl_pace = relative_gaps({r["driver_id"]: r.get("fl_ms") for r in starters if r["classified"]})
+            for lin, cars in by_team.items():
+                t = self.teams.setdefault(lin, TeamState())
+                rp = [r_pace[c["driver_id"]] for c in cars if c["driver_id"] in r_pace]
+                if rp:
+                    t.rpace.add(min(rp), A_TEAM)
+                fp = [fl_pace[c["driver_id"]] for c in cars if c["driver_id"] in fl_pace]
+                if fp:
+                    t.flpace.add(min(fp), A_TEAM)
+            for did, v in r_pace.items():
+                self.drivers.setdefault(did, DriverState()).rpace.add(v, A_DRV)
+
             # circuit character: how much the grid decides the result, how often cars retire
             cl = [r for r in starters if r["classified"] and r["grid"] and r["grid"] > 0]
             corr = _spearman(np.array([r["grid"] for r in cl], float), np.array([r["position_order"] for r in cl], float))
@@ -366,12 +483,19 @@ def event_result(store, season: int, rnd: int, circuit_id: str) -> EventResult:
             "driver_id": r.driver_id, "constructor_id": r.constructor_id,
             "grid": int(r.grid) if pd.notna(r.grid) else 0,
             "position_order": 0, "classified": bool(r.classified), "points": float(r.points),
+            "laps": int(r.laps) if pd.notna(r.laps) else 0,
+            "time_ms": float(r.time_ms) if pd.notna(r.time_ms) else None,
+            "fl_ms": float(r.fastest_lap_ms) if pd.notna(r.fastest_lap_ms) else None,
         })
     for i, s in enumerate(starters):  # re-number after removing non-starters
         s["position_order"] = i + 1
     q = store.qualifying[(store.qualifying["season"] == season) & (store.qualifying["round"] == rnd)]
-    quali = [{"driver_id": r.driver_id, "constructor_id": r.constructor_id,
-              "position": int(r.position) if pd.notna(r.position) else None} for r in q.itertuples()]
+    quali = []
+    for r in q.itertuples():
+        times = [t for t in (r.q1_ms, r.q2_ms, r.q3_ms) if pd.notna(t)]
+        quali.append({"driver_id": r.driver_id, "constructor_id": r.constructor_id,
+                      "position": int(r.position) if pd.notna(r.position) else None,
+                      "best_ms": float(min(times)) if times else None})
     sp = store.sprints[(store.sprints["season"] == season) & (store.sprints["round"] == rnd)] \
         if not store.sprints.empty else pd.DataFrame()
     sprint = [{"driver_id": r.driver_id, "constructor_id": r.constructor_id, "points": float(r.points)}
@@ -473,7 +597,7 @@ def weekend_features(entrants: list[tuple[str, str]], wk: Weekend, task: str) ->
     ns = max(len(wk.sprint_pos), 2)
     sp = np.asarray([[(wk.sprint_pos[d] - 1) / (ns - 1), 1.0] if d in wk.sprint_pos else [0.5, 0.0] for d in ids],
                     dtype=np.float32).reshape(n, 2)
-    if task == "quali":
+    if task in ("quali", "race_pre"):
         return np.concatenate([fp, sp], axis=1)
     # grid + qualifying
     rows = []
@@ -500,9 +624,9 @@ def weekend_features(entrants: list[tuple[str, str]], wk: Weekend, task: str) ->
 
 def task_features(history: History, season: int, rnd: int, n_rounds: int, circuit_id: str,
                   entrants: list[tuple[str, str]], task: str, wk: Weekend | None = None) -> np.ndarray:
+    """`wk`: what's known about the weekend so far. For "race_pre" that's whatever ran before
+    qualifying (weekend_info(..., "quali")); without it, practice and sprint read as missing."""
     common = history.common_features(season, rnd, n_rounds, circuit_id, entrants)
-    if task == "race_pre":
-        return common
     return np.concatenate([common, weekend_features(entrants, wk or Weekend(), task)], axis=1)
 
 
@@ -534,11 +658,11 @@ def build_samples(store) -> dict[str, list[Sample]]:
         ev = event_result(store, season, rnd, race.circuit_id)
         nr = int(n_rounds[season])
 
+        wk_pre = weekend_info(store, season, rnd, "quali")  # everything known before qualifying
         if ev.quali and len(ev.quali) > 1:
             q_sorted = sorted([q for q in ev.quali if q["position"]], key=lambda q: q["position"])
             entrants = [(q["driver_id"], q["constructor_id"]) for q in q_sorted]
-            wk = weekend_info(store, season, rnd, "quali")
-            X = task_features(hist, season, rnd, nr, race.circuit_id, entrants, "quali", wk)
+            X = task_features(hist, season, rnd, nr, race.circuit_id, entrants, "quali", wk_pre)
             out["quali"].append(Sample(season, rnd, race.circuit_id, [e[0] for e in entrants],
                                        [e[1] for e in entrants], X, np.arange(len(entrants)),
                                        np.zeros(len(entrants), np.float32)))
@@ -552,7 +676,7 @@ def build_samples(store) -> dict[str, list[Sample]]:
             cons = [e[1] for e in entrants]
             X = task_features(hist, season, rnd, nr, race.circuit_id, entrants, "race", wk)
             out["race"].append(Sample(season, rnd, race.circuit_id, ids, cons, X, rank, dnf))
-            Xp = task_features(hist, season, rnd, nr, race.circuit_id, entrants, "race_pre")
+            Xp = task_features(hist, season, rnd, nr, race.circuit_id, entrants, "race_pre", wk_pre)
             out["race_pre"].append(Sample(season, rnd, race.circuit_id, ids, cons, Xp, rank, dnf))
 
         hist.update(ev)

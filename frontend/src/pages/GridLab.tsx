@@ -21,6 +21,7 @@ import { Callout, DriverTag, ErrorState, Loading, Page, PageHeader, ProbBar, Seg
 import { api, type DriverCard, type RacePrediction } from "../lib/api";
 import { argmax, num, pct } from "../lib/format";
 import { useGridLabOptions } from "../lib/queries";
+import { useTheme } from "../lib/theme";
 
 const CHAOS = [
   { value: 1, label: "Normal" },
@@ -45,6 +46,7 @@ export function GridLab() {
   const [chaos, setChaos] = useState(1);
   const [selected, setSelected] = useState<string | null>(null);
   const sparks = useRef<ClickSparkHandle>(null);
+  const theme = useTheme();
   const gridBox = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -155,7 +157,7 @@ export function GridLab() {
             <span>Starting grid{circuitInfo ? `, ${circuitInfo.name}` : ""}</span>
             <span>Win chance</span>
           </div>
-          <ClickSpark ref={sparks} manual sparkColor={["#fff3d6", "#ffd27a", "#ffb04a"]} sparkCount={11} sparkRadius={34}
+          <ClickSpark ref={sparks} manual sparkColor={theme === "light" ? ["#f59f00", "#e8590c", "#c2410c"] : ["#fff3d6", "#ffd27a", "#ffb04a"]} sparkCount={11} sparkRadius={34}
             sparkSize={11} sparkWidth={2} duration={560} gravity={0.6} randomness={0.6} style={{ isolation: "auto" }}>
           <div ref={gridBox}>
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
@@ -226,7 +228,7 @@ function SortableSlot({
         aria-pressed={pit}
         title={pit ? "Start from the grid" : "Start from the pit lane"}
         className={`absolute -bottom-1 right-1 rounded px-1.5 text-[0.65rem] font-bold leading-4 transition-opacity ${
-          pit ? "bg-pit text-asphalt-900 opacity-100" : "bg-asphalt-700 text-asphalt-300 opacity-0 focus:opacity-100 group-hover:opacity-100"
+          pit ? "bg-pit text-[#16181b] opacity-100" : "bg-asphalt-700 text-asphalt-300 opacity-0 focus:opacity-100 group-hover:opacity-100"
         }`}
       >
         PIT
