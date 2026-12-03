@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import SplitFlapText from "../components/bits/SplitFlapText";
@@ -207,15 +207,28 @@ function Progress({ c, raceNames }: { c: Champ; raceNames: Record<number, string
   const rounds = c.standings.progression.progression;
   const top = drivers.slice(0, SERIES.length).map((d, slot) => ({ id: d.driver_id, slot }));
   const [picked, setPicked] = useState(top);
+  const [full, setFull] = useState(false); // someone tried to add a seventh driver
   const isTop = picked.length === top.length && top.every((t) => picked.some((p) => p.id === t.id));
+  useEffect(() => {
+    if (!full) return;
+    const t = window.setTimeout(() => setFull(false), 4000);
+    return () => window.clearTimeout(t);
+  }, [full]);
 
-  const toggle = (id: string) =>
-    setPicked((cur) => {
-      if (cur.some((p) => p.id === id)) return cur.length > 1 ? cur.filter((p) => p.id !== id) : cur;
-      if (cur.length >= SERIES.length) return cur;
-      const used = new Set(cur.map((p) => p.slot));
-      return [...cur, { id, slot: SERIES.findIndex((_, i) => !used.has(i)) }];
-    });
+  const toggle = (id: string) => {
+    const on = picked.some((p) => p.id === id);
+    if (on) {
+      if (picked.length > 1) setPicked(picked.filter((p) => p.id !== id));
+      setFull(false);
+      return;
+    }
+    if (picked.length >= SERIES.length) {
+      setFull(true);
+      return;
+    }
+    const used = new Set(picked.map((p) => p.slot));
+    setPicked([...picked, { id, slot: SERIES.findIndex((_, i) => !used.has(i)) }]);
+  };
 
   const series = drivers
     .filter((d) => picked.some((p) => p.id === d.driver_id))
@@ -231,20 +244,18 @@ function Progress({ c, raceNames }: { c: Champ; raceNames: Record<number, string
       <SectionTitle note="Points after each round. Pick up to six drivers to compare, and hover the chart for the totals.">
         How the title fight unfolded
       </SectionTitle>
-      <div className="mb-5 flex flex-wrap items-center gap-1.5" role="group" aria-label="Drivers on the chart">
+      <div className="mb-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Drivers on the chart">
         {drivers.map((d) => {
           const p = picked.find((x) => x.id === d.driver_id);
-          const full = !p && picked.length >= SERIES.length;
           return (
             <button
               key={d.driver_id}
               type="button"
               aria-pressed={!!p}
-              disabled={full}
               onClick={() => toggle(d.driver_id)}
               aria-label={`${d.name}, ${points(d.points)} points`}
-              title={full ? "Six drivers is the most the chart can show at once" : `${d.name}, ${points(d.points)} points`}
-              className={`flex items-center gap-2 rounded-md border px-2 py-1 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-35 ${
+              title={`${d.name}, ${points(d.points)} points`}
+              className={`flex items-center gap-2 rounded-md border px-2 py-1 text-sm transition-colors ${
                 p ? "border-asphalt-500 bg-asphalt-800 text-paint" : "border-asphalt-750 text-asphalt-400 hover:border-asphalt-600 hover:text-paint"
               }`}
             >
@@ -260,6 +271,9 @@ function Progress({ c, raceNames }: { c: Champ; raceNames: Record<number, string
           </button>
         )}
       </div>
+      <p aria-live="polite" className="mb-3 min-h-5 text-sm text-asphalt-300">
+        {full ? "Six drivers at a time. Tap one of the highlighted drivers to take them off first." : ""}
+      </p>
       <LineChart
         series={series}
         legend={false}

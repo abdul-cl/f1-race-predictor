@@ -9,7 +9,7 @@ Gridcast predicts Formula 1 qualifying and races with a PyTorch ranking network 
 | Page | What you get |
 |---|---|
 | **Home** | The next race on a painted starting grid with every driver's chance to win, last race's call against the result, and the season race by race. |
-| **Race** | Win, podium, points and retirement odds for every driver, the full finishing-position distribution, and per-driver explanations. Before qualifying, it simulates qualifying first and races from 256 possible grids. Past races show the pre-race odds next to what happened. |
+| **Race** | Win, podium, points and retirement odds for every driver, the full finishing-position distribution, and per-driver explanations. Before qualifying, a model built for that moment gives the odds (form, lap-time pace, any practice, and a sprint if it ran first), and the qualifying model shows each driver's likely grid slot. Past races show the pre-race odds next to what happened. |
 | **Qualifying** | Pole, top-three and Q3 odds, sharpened by this weekend's practice pace once there is any. |
 | **Grid Lab** | Drag the cars into any starting order (or send one to the pit lane), pick a circuit and race conditions, and the race re-simulates 20,000 times as you drag. |
 | **Championship** | Standings, points progression and live title odds. Once the title is mathematically decided (as 2026 is: Antonelli clinched it in Mexico City with four races to spare), predictions close and it points you to the simulator. |
@@ -31,10 +31,13 @@ Gridcast predicts Formula 1 qualifying and races with a PyTorch ranking network 
 
 - recent race and qualifying form (exponentially weighted), points, wins and podiums
 - retirement rate, positions gained, and the gap to their teammate
-- the car's recent pace and reliability, followed through rebrands (Toro Rosso to AlphaTauri to RB, Sauber to Audi)
+- the car's recent results and reliability, followed through rebrands (Toro Rosso to AlphaTauri to RB, Sauber to Audi)
+- lap-time pace (qualifying and pre-qualifying predictions): how far each car and driver has been off the fastest over one lap (best qualifying lap) and over a race (finishing gap, with lapped cars extrapolated, and fastest lap), plus whether the car is getting quicker. Gaps are measured in the field's median gap, so a wet session where everyone is seconds apart and a dry one compare fairly. Positions say who was ahead; these say by how much. They restart from zero at each rules reset, because new rules mean new cars
 - the driver's and team's record at this circuit, and how much the grid decides races there
 - practice pace (best lap and long-run pace, 2023 onwards), sprint results, and for races the grid and qualifying gap
 - season context: round, regulation resets in 2014, 2017, 2022 and 2026, and championship position
+
+The race model, which already knows this weekend's grid and qualifying gap, leaves out the older lap-time pace: in the backtest it made those odds worse (overconfident), while it made qualifying and pre-qualifying odds better.
 
 **Network** (`backend/app/ml/model.py`). This is a wide-and-deep set transformer. A linear "wide" path carries the main effects. A deep path (an MLP encoder plus self-attention across the field, with no positional encoding, so drivers are a set rather than a sequence) learns the interactions, starting from zero. It has three heads:
 
@@ -97,7 +100,7 @@ python -m app.cli refresh              # new results + practice laps (a local AP
 python -m app.cli train --live-only    # retrain the live models on the latest results (~1 min)
 python -m app.cli predict-next         # save the next race's pre-race prediction
 python -m app.cli train                # full walk-forward backtest 2014-2026 + live models (~10 min on a laptop CPU)
-python -m pytest                       # 32 tests, no network needed
+python -m pytest                       # 35 tests, no network needed
 ```
 
 On the deployed site, the GitHub Action below runs the first three for you.

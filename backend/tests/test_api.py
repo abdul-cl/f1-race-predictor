@@ -28,7 +28,11 @@ def test_next_race_prediction_pre_quali_and_probabilities(client):
     nxt = client.get("/api/next").json()["next"]
     assert (nxt["season"], nxt["round"]) == (2029, 6)
     r = client.get("/api/race/2029/6").json()
-    assert r["mode"] in ("pre_quali", "post_quali")
+    assert r["mode"] == "pre_quali"  # the synthetic final round has no qualifying yet
+    assert r["model"]["task"] == "race_pre"  # the model graded as "race, before qualifying"
+    n = len(r["drivers"])
+    assert all(1 <= d["exp_grid"] <= n for d in r["drivers"])  # likely grid from the qualifying model
+    assert all(d["factors"] for d in r["drivers"])  # explanations before qualifying too
     p_win = sum(d["p_win"] for d in r["drivers"])
     assert abs(p_win - 1) < 1e-6
     assert all(len(d["dist"]) == len(r["drivers"]) for d in r["drivers"])

@@ -57,26 +57,26 @@ export function Layout() {
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-2">
-          <div className="hidden md:mr-2 md:block lg:hidden xl:block">
-            <NextSession />
-          </div>
-          <ThemeToggle />
-          <button
-            type="button"
-            className="rounded-md p-2 text-asphalt-300 hover:text-paint lg:hidden"
-            aria-expanded={open}
-            aria-controls="mobile-nav"
-            onClick={() => setOpen((o) => !o)}
-          >
-            <span className="sr-only">{open ? "Close menu" : "Open menu"}</span>
-            <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
-              {open ? (
-                <path d="M5 5l12 12M17 5L5 17" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-              ) : (
-                <path d="M3 6h16M3 11h16M3 16h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-              )}
-            </svg>
-          </button>
+            <div className="hidden md:mr-2 md:block lg:hidden xl:block">
+              <NextSession />
+            </div>
+            <ThemeToggle />
+            <button
+              type="button"
+              className="rounded-md p-2 text-asphalt-300 hover:text-paint lg:hidden"
+              aria-expanded={open}
+              aria-controls="mobile-nav"
+              onClick={() => setOpen((o) => !o)}
+            >
+              <span className="sr-only">{open ? "Close menu" : "Open menu"}</span>
+              <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+                {open ? (
+                  <path d="M5 5l12 12M17 5L5 17" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                ) : (
+                  <path d="M3 6h16M3 11h16M3 16h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                )}
+              </svg>
+            </button>
           </div>
         </div>
         {open && (

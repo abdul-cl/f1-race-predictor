@@ -153,6 +153,8 @@ export function LineChart({
     return gsap
       .timeline()
       .to(state, { p: 1, duration: 1.9, ease: "power1.inOut", onUpdate: () => place(state.p) })
+      // drawn: let go of the mask, so a chart that later gets wider isn't cut off
+      .call(() => clipRef.current?.setAttribute("width", "100000"))
       .to(headsRef.current, { autoAlpha: 0, duration: 0.25 })
       .to(endsRef.current, { autoAlpha: 1, duration: 0.4 }, "<");
   };

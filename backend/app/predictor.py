@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import logging
-import math
 import threading
 import time
 from collections import OrderedDict
@@ -14,8 +13,7 @@ import numpy as np
 import pandas as pd
 
 from . import config
-from .features import (FEATURE_GROUPS, GRID_FEATURES, TASK_FEATURES, History, Weekend, history_until,
-                       task_features, weekend_info)
+from .features import FEATURE_GROUPS, History, Weekend, history_until, task_features, weekend_info
 from .lineage import fallback_colour, lineage_of
 from .ml.infer import NumpyEnsemble as Ensemble  # serving needs NumPy only, never PyTorch
 from .ml.sampling import sample_positions, summarize
@@ -293,41 +291,32 @@ class Predictor:
         nr = self.n_rounds(season)
         q_done = not st.qualifying[(st.qualifying["season"] == season) & (st.qualifying["round"] == rnd)].empty
         rng = np.random.default_rng(season * 1000 + rnd)
-        race_ens = self.live["race"]
-        wk = weekend_info(st, season, rnd, "race", include_grid=True)
         if q_done:
             mode = "post_quali"
+            ens = self.live["race"]
+            wk = weekend_info(st, season, rnd, "race", include_grid=True)
             X = task_features(hist, season, rnd, nr, meta["circuit_id"], entrants, "race", wk)
-            pred = race_ens.predict(X, ids)
-            scores = pred.score
-            pos, dnf = sample_positions(pred.score, pred.win, pred.dnf, config.RACE_SAMPLES, rng)
             grid = [wk.grid.get(d) for d in ids]
         else:
-            # Full weekend simulation: sample qualifying orders, then the race from each grid.
+            # Before qualifying: the pre-qualifying race model, which uses everything known so far
+            # (form, lap-time pace, practice, a sprint if it ran first). In the walk-forward backtest
+            # it beat simulating qualifying first and racing from each sampled grid. The qualifying
+            # model still gives each driver's likely grid slot.
             mode = "pre_quali"
-            n = len(ids)
+            ens = self.live["race_pre"]
             wkq = weekend_info(st, season, rnd, "quali")
             Xq = task_features(hist, season, rnd, nr, meta["circuit_id"], entrants, "quali", wkq)
             qp = self.live["quali"].predict(Xq, ids)
-            n_grids = 256
-            grids, _ = sample_positions(qp.score, qp.win, None, n_grids, rng)  # 0-based slots
-            base = task_features(hist, season, rnd, nr, meta["circuit_id"], entrants, "race", wk)
-            Xg = fill_grid_columns(np.repeat(base[None], n_grids, axis=0), grids + 1)
-            rp = race_ens.predict(Xg, [ids] * n_grids)
-            per = max(config.RACE_SAMPLES // n_grids, 20)
-            pos_l, dnf_l = [], []
-            for g in range(n_grids):
-                p, d = sample_positions(rp.score[g, :n], rp.win[g, :n], rp.dnf[g, :n], per, rng)
-                pos_l.append(p)
-                dnf_l.append(d)
-            pos, dnf = np.concatenate(pos_l), np.concatenate(dnf_l)
-            scores = rp.score[:, :n].mean(0)
-            X = base
-            grid = [None] * len(ids)
+            grids, _ = sample_positions(qp.score, qp.win, None, 256, rng)  # 0-based slots
             exp_grid = (grids + 1).mean(0)
+            X = task_features(hist, season, rnd, nr, meta["circuit_id"], entrants, "race_pre", wkq)
+            grid = [None] * len(ids)
+        pred = ens.predict(X, ids)
+        scores = pred.score
+        pos, dnf = sample_positions(pred.score, pred.win, pred.dnf, config.RACE_SAMPLES, rng)
         summ = summarize(pos, dnf, RACE_POINTS)
         cards = self.driver_cards(season, entrants)
-        factors = self.explain(race_ens, X, ids) if explain and mode == "post_quali" else None
+        factors = self.explain(ens, X, ids) if explain else None
         rows = []
         for i, c in enumerate(cards):
             row = {**c, **self._probs_row(summ, i), "grid": grid[i], "score": float(scores[i])}
@@ -337,7 +326,7 @@ class Predictor:
                 row["factors"] = factors[i]
             rows.append(row)
         rows.sort(key=lambda r: (-r["p_win"], r["exp_pos"]))
-        out = {**meta, "mode": mode, "drivers": rows, "model": self._model_info(race_ens),
+        out = {**meta, "mode": mode, "drivers": rows, "model": self._model_info(ens),
                "samples": int(len(pos)), "generated_at": utcnow().isoformat()}
         if not st.has_results(season, rnd):
             self._freeze(season, rnd, out)
@@ -446,21 +435,3 @@ class Predictor:
         model_season = f"They come from a version of the model that had never seen a {season} result"
         return {**meta, "drivers": rows, "model": {"task": task, "note": model_season, "out_of_sample": True},
                 "generated_at": utcnow().isoformat()}
-
-
-def fill_grid_columns(X: np.ndarray, grids: np.ndarray) -> np.ndarray:
-    """Overwrite the grid/qualifying columns of race features with sampled 1-based grid slots."""
-    names = TASK_FEATURES["race"]
-    G, n, _ = X.shape
-    gi = {f: names.index(f) for f in GRID_FEATURES}
-    g = grids.astype(np.float32)
-    X = X.copy()
-    X[:, :, gi["grid_norm"]] = (g - 1) / max(n - 1, 1)
-    X[:, :, gi["grid_log"]] = np.log(g) / math.log(max(n, 2))
-    X[:, :, gi["pitlane"]] = 0.0
-    X[:, :, gi["q_norm"]] = (g - 1) / max(n - 1, 1)
-    X[:, :, gi["q_mask"]] = 1.0
-    X[:, :, gi["q_gap"]] = 0.0
-    X[:, :, gi["q_gap_mask"]] = 0.0
-    X[:, :, gi["grid_minus_q"]] = 0.0
-    return X

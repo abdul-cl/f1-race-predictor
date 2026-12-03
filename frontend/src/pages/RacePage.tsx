@@ -35,17 +35,20 @@ export function RacePage() {
         <div className={race.isFetching && race.isPlaceholderData ? "opacity-60 transition-opacity" : "transition-opacity"}>
           <ModeNote r={r} />
           <RaceTable r={r} />
-          <div className="mt-16">
-            <SectionTitle note="Each row adds up to 100%: every place the driver could finish, plus not finishing at all.">
-              Where everyone could finish
-            </SectionTitle>
-            <Heatmap
-              caption={`Chance of each finishing position, ${r.race_name}`}
-              rows={r.drivers
-                .filter((d) => d.dist)
-                .map((d) => ({ driver: d, dist: d.dist!.map((p) => p), dnf: d.p_dnf, actual: d.actual_pos }))}
-            />
-          </div>
+          {/* finished races keep the headline odds only, not every finishing position */}
+          {r.drivers.some((d) => d.dist?.length) && (
+            <div className="mt-16">
+              <SectionTitle note="Each row adds up to 100%: every place the driver could finish, plus not finishing at all.">
+                Where everyone could finish
+              </SectionTitle>
+              <Heatmap
+                caption={`Chance of each finishing position, ${r.race_name}`}
+                rows={r.drivers
+                  .filter((d) => d.dist)
+                  .map((d) => ({ driver: d, dist: d.dist!.map((p) => p), dnf: d.p_dnf, actual: d.actual_pos }))}
+              />
+            </div>
+          )}
           {r.mode === "completed" && <CompletedNote r={r} />}
         </div>
       )}

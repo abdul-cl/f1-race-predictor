@@ -23,12 +23,6 @@ from .lineage import lineage_of
 
 # ---------------------------------------------------------------- features
 
-# Lap-time pace, from qualifying times, race finishing gaps and fastest laps. Positions say who
-# was ahead; these say by how much (a car 0.1s clear and one 0.8s clear both finish first).
-PACE_FEATURES = [
-    "d_qpace", "d_qpace_rel", "d_rpace",
-    "t_qpace", "t_qpace_rel", "t_qpace_trend", "t_rpace", "t_rpace_rel", "t_flpace_rel",
-]
 COMMON_FEATURES = [
     "d_race_form", "d_quali_form", "d_points_form", "d_dnf_rate", "d_gain", "d_tm_q", "d_tm_r",
     "d_win_rate", "d_podium_rate", "d_exp", "d_rookie", "d_track", "d_track_n", "d_season_share",
@@ -36,18 +30,27 @@ COMMON_FEATURES = [
     "t_track_n", "t_new_team", "t_season_share",
     "c_grid_corr", "c_dnf_rate", "c_visits",
     "ctx_progress", "ctx_new_regs", "ctx_season_done", "ctx_field",
-    *PACE_FEATURES,
+]
+# Lap-time pace, from qualifying times, race finishing gaps and fastest laps. Positions say who
+# was ahead; these say by how much (a car 0.1s clear and one 0.8s clear both finish first).
+# In the walk-forward backtest they made qualifying and pre-qualifying race odds better, but not
+# race odds once the grid is known: this weekend's qualifying gap already says it, and older
+# pace only made the model overconfident. So the race task leaves them out.
+PACE_FEATURES = [
+    "d_qpace", "d_qpace_rel", "d_rpace",
+    "t_qpace", "t_qpace_rel", "t_qpace_trend", "t_rpace", "t_rpace_rel", "t_flpace_rel",
 ]
 FP_FEATURES = ["fp_best", "fp_long", "fp_rank", "fp_mask", "fp_long_mask"]
 SPRINT_FEATURES = ["sprint_norm", "sprint_mask"]
 GRID_FEATURES = ["grid_norm", "grid_log", "pitlane", "q_norm", "q_mask", "q_gap", "q_gap_mask", "grid_minus_q"]
 
 TASK_FEATURES = {
-    "quali": COMMON_FEATURES + FP_FEATURES + SPRINT_FEATURES,
+    "quali": COMMON_FEATURES + PACE_FEATURES + FP_FEATURES + SPRINT_FEATURES,
     "race": COMMON_FEATURES + FP_FEATURES + SPRINT_FEATURES + GRID_FEATURES,
     # before qualifying: practice (and a sprint, when it runs before qualifying) is already known
-    "race_pre": COMMON_FEATURES + FP_FEATURES + SPRINT_FEATURES,
+    "race_pre": COMMON_FEATURES + PACE_FEATURES + FP_FEATURES + SPRINT_FEATURES,
 }
+USES_PACE = {task: PACE_FEATURES[0] in names for task, names in TASK_FEATURES.items()}
 
 # Human-readable groups, used to explain predictions.
 FEATURE_GROUPS = {
@@ -82,7 +85,9 @@ PRIOR_PACE = 1.1        # lap-time pace is measured in "median gaps": 0 = fastes
 PRIOR_TEAM_PACE = 1.2
 PACE_CAP = 3.0          # anything slower than 3 median gaps is a problem, not pace
 # How much of last season's lap-time pace survives a rules reset (None: the same as other form).
-PACE_CARRYOVER_NEW_REGS: float | None = None
+# New rules mean new cars, so it starts again from nothing: in the backtest that gave better
+# pre-qualifying odds in all four reset seasons (2014, 2017, 2022, 2026).
+PACE_CARRYOVER_NEW_REGS: float | None = 0.0
 
 
 def _alpha(halflife: float) -> float:
@@ -268,6 +273,7 @@ class History:
     # ------------------------------------------------------------ features
     def common_features(self, season: int, rnd: int, n_rounds: int, circuit_id: str,
                         entrants: list[tuple[str, str]]) -> np.ndarray:
+        """COMMON_FEATURES then PACE_FEATURES, one row per entrant (task_features picks what a task uses)."""
         n = len(entrants)
         max_pts = max(self.season_points.values(), default=0.0)
         max_team_pts = max(self.team_season_points.values(), default=0.0)
@@ -626,7 +632,9 @@ def task_features(history: History, season: int, rnd: int, n_rounds: int, circui
                   entrants: list[tuple[str, str]], task: str, wk: Weekend | None = None) -> np.ndarray:
     """`wk`: what's known about the weekend so far. For "race_pre" that's whatever ran before
     qualifying (weekend_info(..., "quali")); without it, practice and sprint read as missing."""
-    common = history.common_features(season, rnd, n_rounds, circuit_id, entrants)
+    common = history.common_features(season, rnd, n_rounds, circuit_id, entrants)  # COMMON + PACE
+    if not USES_PACE[task]:
+        common = common[:, : len(COMMON_FEATURES)]
     return np.concatenate([common, weekend_features(entrants, wk or Weekend(), task)], axis=1)
 
 
