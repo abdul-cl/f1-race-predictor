@@ -2,6 +2,7 @@ import { scaleLinear } from "d3-scale";
 import { useState } from "react";
 import { Link } from "react-router";
 
+import { LapStory } from "../components/LapStory";
 import { LineChart, SERIES } from "../components/LineChart";
 import { ErrorState, Loading, Page, PageHeader, ProbBar, Segmented, SectionTitle } from "../components/ui";
 import type { ModelReport, TaskReport } from "../lib/api";
@@ -35,27 +36,8 @@ export function ModelPage() {
         intro="Gridcast is a neural network that ranks a whole field of drivers at once. Here's what it looks at, how it turns that into odds, and how well that has worked on races it had never seen."
       />
 
-      <div className="grid gap-16">
-        <section className="grid gap-10 xl:grid-cols-[1fr_1.2fr]">
-          <div className="space-y-4 text-[1.0625rem] leading-relaxed text-asphalt-300">
-            <SectionTitle>The short version</SectionTitle>
-            <p>
-              Before each session, every driver is described by about 45 numbers: recent results and qualifying form, how their
-              car has been going, how they compare with their teammate, their record at this circuit, practice pace when there is
-              any, and for races, the starting grid.
-            </p>
-            <p>
-              The network then weighs each driver against everyone else in the field, because a quick car stuck in traffic is a
-              different story from a quick car with clear air.
-            </p>
-            <p>
-              Three outputs come out the other end: how likely each driver is to win, an order for everyone else, and how likely
-              each car is to retire. Then the race is run 20,000 times to turn that into the odds you see: win, podium, points and
-              every finishing position.
-            </p>
-          </div>
-          <Diagram />
-        </section>
+      <div className="grid grid-cols-1 gap-16">
+        <LapStory />
 
         {report.error && <ErrorState error={report.error} onRetry={() => report.refetch()} />}
         {!r && !report.error && <Loading />}
@@ -71,7 +53,7 @@ export function ModelPage() {
               <Scoreboard t={r.tasks[task]} task={task} />
             </section>
 
-            <section className="grid gap-12 lg:grid-cols-2">
+            <section className="grid grid-cols-1 gap-12 lg:grid-cols-2">
               <div>
                 <SectionTitle note="The chance each method typically gave the driver who actually won. Higher is better.">
                   Season by season
@@ -86,7 +68,7 @@ export function ModelPage() {
               </div>
             </section>
 
-            <section className="grid gap-12 lg:grid-cols-[1fr_1fr]">
+            <section className="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
               <div>
                 <SectionTitle note="How much worse the predictions get when one group of inputs is scrambled between drivers.">
                   What matters most
@@ -276,53 +258,5 @@ function Limits() {
         <li><span className="font-semibold text-paint">Freak races.</span> A driver given 1% still wins 1 race in 100, and some days it's that one.</li>
       </ul>
     </div>
-  );
-}
-
-/** Each driver's numbers, compared across the field, three outputs, then 20,000 simulated races. */
-function Diagram() {
-  const box = "fill-asphalt-800 stroke-asphalt-600";
-  return (
-    <figure className="panel p-4 md:p-6">
-      <svg viewBox="0 0 560 330" className="w-full" role="img"
-        aria-label="Each driver's 45 numbers go into the network, which compares every driver with the rest of the field and gives three outputs: win chance, finishing order and retirement risk. 20,000 simulated races turn those into probabilities.">
-        <defs>
-          <marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
-            <path d="M0 0 8 4 0 8z" fill="#8d939d" />
-          </marker>
-        </defs>
-        {[0, 1, 2, 3].map((i) => (
-          <g key={i} transform={`translate(10,${20 + i * 46})`}>
-            <rect width="118" height="36" rx="5" className={box} />
-            <text x="12" y="23" className="fill-paint text-[12px]">{["Driver 1", "Driver 2", "Driver 3", "... 22 cars"][i]}</text>
-          </g>
-        ))}
-        <text x="10" y="222" className="fill-asphalt-400 text-[11px]">45 numbers each: form, car,</text>
-        <text x="10" y="236" className="fill-asphalt-400 text-[11px]">teammate, track, practice, grid</text>
-        {[0, 1, 2, 3].map((i) => (
-          <path key={i} d={`M130,${38 + i * 46} L168,${110}`} stroke="#6b717c" fill="none" markerEnd="url(#arr)" />
-        ))}
-        <rect x="170" y="70" width="128" height="80" rx="6" className={box} />
-        <text x="234" y="100" textAnchor="middle" className="fill-paint text-[12px] font-semibold">Neural network</text>
-        <text x="234" y="118" textAnchor="middle" className="fill-asphalt-300 text-[11px]">compares every driver</text>
-        <text x="234" y="133" textAnchor="middle" className="fill-asphalt-300 text-[11px]">with the whole field</text>
-        {[
-          { y: 30, t: "Win chance", s: "for every driver" },
-          { y: 92, t: "Finishing order", s: "behind the winner" },
-          { y: 154, t: "Retirement risk", s: "for every car" },
-        ].map((h) => (
-          <g key={h.t}>
-            <path d={`M300,110 L344,${h.y + 22}`} stroke="#6b717c" fill="none" markerEnd="url(#arr)" />
-            <rect x="346" y={h.y} width="130" height="44" rx="5" className={box} />
-            <text x="358" y={h.y + 19} className="fill-paint text-[12px] font-semibold">{h.t}</text>
-            <text x="358" y={h.y + 34} className="fill-asphalt-400 text-[11px]">{h.s}</text>
-          </g>
-        ))}
-        <path d="M411,200 L411,236" stroke="#6b717c" fill="none" markerEnd="url(#arr)" />
-        <rect x="300" y="240" width="250" height="70" rx="6" fill="#2a2d32" stroke="#b36bff" />
-        <text x="425" y="268" textAnchor="middle" className="fill-paint text-[13px] font-semibold">20,000 simulated races</text>
-        <text x="425" y="288" textAnchor="middle" className="fill-asphalt-300 text-[11px]">win, podium, points, every position</text>
-      </svg>
-    </figure>
   );
 }

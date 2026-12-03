@@ -11,8 +11,10 @@ import { arrayMove, rectSortingStrategy, SortableContext, sortableKeyboardCoordi
 import { CSS } from "@dnd-kit/utilities";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { motion } from "motion/react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
+import ClickSpark, { type ClickSparkHandle } from "../components/bits/ClickSpark";
+import Counter from "../components/bits/Counter";
 import { Factors } from "../components/Factors";
 import { GridFrame, GridSlotBody, slotPlacement } from "../components/StartingGrid";
 import { Callout, DriverTag, ErrorState, Loading, Page, PageHeader, ProbBar, Segmented, Select } from "../components/ui";
@@ -42,6 +44,8 @@ export function GridLab() {
   const [circuit, setCircuit] = useState("");
   const [chaos, setChaos] = useState(1);
   const [selected, setSelected] = useState<string | null>(null);
+  const sparks = useRef<ClickSparkHandle>(null);
+  const gridBox = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (opts.data && !order.length) {
@@ -80,6 +84,10 @@ export function GridLab() {
   const onDragEnd = (e: DragEndEvent) => {
     if (!e.over || e.active.id === e.over.id) return;
     setOrder((cur) => arrayMove(cur, cur.indexOf(String(e.active.id)), cur.indexOf(String(e.over!.id))));
+    // the car lands where the slot it was dropped on used to be: throw a few skid-block sparks there
+    const box = gridBox.current?.getBoundingClientRect();
+    const slot = e.over.rect;
+    if (box) sparks.current?.spark(slot.left + slot.width / 2 - box.left, slot.top + slot.height * 0.75 - box.top);
   };
   const togglePit = (id: string) => {
     if (pitlane.includes(id)) {
@@ -147,6 +155,9 @@ export function GridLab() {
             <span>Starting grid{circuitInfo ? `, ${circuitInfo.name}` : ""}</span>
             <span>Win chance</span>
           </div>
+          <ClickSpark ref={sparks} manual sparkColor={["#fff3d6", "#ffd27a", "#ffb04a"]} sparkCount={11} sparkRadius={34}
+            sparkSize={11} sparkWidth={2} duration={560} gravity={0.6} randomness={0.6} style={{ isolation: "auto" }}>
+          <div ref={gridBox}>
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
             <SortableContext items={order} strategy={rectSortingStrategy}>
               <GridFrame count={order.length} label="Starting grid, drag to reorder">
@@ -166,6 +177,8 @@ export function GridLab() {
               </GridFrame>
             </SortableContext>
           </DndContext>
+          </div>
+          </ClickSpark>
         </section>
 
         <section aria-label="Predicted result" aria-live="polite" aria-busy={result.isFetching}>
@@ -233,9 +246,21 @@ function Results({ res, selected, onSelect, fetching }: { res: RacePrediction; s
     .sort((a, b) => b.gain - a.gain);
   const up = movers[0];
   const sel = d.find((x) => x.driver_id === selected);
+  const fav = d[bestWin];
+  const favPct = (fav?.p_win ?? 0) * 100;
+  const favDigits = favPct < 9.95 ? 1 : 0;
 
   return (
     <div className={fetching ? "opacity-70 transition-opacity" : "transition-opacity"}>
+      {fav && (
+        <p className="mb-4 text-2xl font-semibold leading-snug">
+          {fav.name} wins{" "}
+          <span className="text-purple">
+            <Counter value={Number(favPct.toFixed(favDigits))} decimals={favDigits} suffix="%" fontSize="inherit" />
+          </span>{" "}
+          of them.
+        </p>
+      )}
       {up && up.gain > 1.5 && (
         <p className="mb-4 text-asphalt-300">
           Biggest climber: <span className="font-semibold text-paint">{up.x.name}</span>, from P{up.x.grid} to an average

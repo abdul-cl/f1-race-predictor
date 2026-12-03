@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { NavLink, Outlet, ScrollRestoration, useLocation } from "react-router";
+import { NavLink, Outlet, useLocation } from "react-router";
 
+import { ScrollTrigger, scrollToTop, startLenis } from "../lib/motion";
 import { useOverview } from "../lib/queries";
 import { NextSession } from "./NextSession";
 import { Wordmark } from "./Wordmark";
@@ -18,7 +19,16 @@ const LINKS = [
 export function Layout() {
   const [open, setOpen] = useState(false);
   const location = useLocation();
-  useEffect(() => setOpen(false), [location.pathname]);
+  useEffect(() => {
+    startLenis();
+  }, []);
+  useEffect(() => {
+    setOpen(false);
+    scrollToTop();
+    // new page, new layout: let scroll-driven animations re-measure once it has rendered
+    const id = window.setTimeout(() => ScrollTrigger.refresh(), 300);
+    return () => window.clearTimeout(id);
+  }, [location.pathname]);
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -93,7 +103,6 @@ export function Layout() {
       </main>
 
       <Footer />
-      <ScrollRestoration />
     </div>
   );
 }

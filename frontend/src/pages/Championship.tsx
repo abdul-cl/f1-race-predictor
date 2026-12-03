@@ -1,5 +1,6 @@
 import { Link, useNavigate, useParams } from "react-router";
 
+import SplitFlapText from "../components/bits/SplitFlapText";
 import { LineChart, SERIES } from "../components/LineChart";
 import { DriverTag, ErrorState, Headshot, Loading, Page, PageHeader, ProbBar, SectionTitle, Select, TeamStripe } from "../components/ui";
 import type { Championship as Champ, StandingDriver } from "../lib/api";
@@ -55,6 +56,8 @@ function Closed({ c, isCurrent }: { c: Champ; isCurrent: boolean }) {
   const [first, second] = c.standings.drivers;
   const gapNow = first && second ? first.points - second.points : d.margin;
   const left = c.rounds_total - c.rounds_done;
+  const surname = (champ?.family_name ?? d.winner_name?.split(" ").pop() ?? "").toUpperCase();
+  const verdict = isCurrent ? "has already won it" : `won the ${c.season} title`;
   return (
     <section aria-labelledby="closed-title" className="panel overflow-hidden">
       <div
@@ -72,8 +75,25 @@ function Closed({ c, isCurrent }: { c: Champ; isCurrent: boolean }) {
             <span className="h-1.5 w-1.5 rounded-full bg-kerb" aria-hidden="true" />
             {isCurrent ? "Title predictions are closed for this season" : "Season complete"}
           </p>
-          <h2 id="closed-title" className="display mt-5 text-4xl md:text-6xl">
-            {d.winner_name} {isCurrent ? "has already won it" : `won the ${c.season} title`}
+          <h2 id="closed-title" className="mt-6">
+            <span className="sr-only">{d.winner_name} {verdict}</span>
+            {/* the champion's name clatters onto a timing board, the way the screens at the track show it */}
+            <SplitFlapText
+              aria-hidden="true"
+              text={surname}
+              loop={false}
+              padTo={0}
+              charset="alpha"
+              flipsPerChar={9}
+              stagger={0.07}
+              fontSize="clamp(30px, 6.2vw, 64px)"
+              gap={5}
+              tileRadius={6}
+              tileColor="#2a2d32"
+              textColor="#f1f0ea"
+              style={{ fontFamily: "inherit" }}
+            />
+            <span aria-hidden="true" className="display mt-4 block text-3xl md:text-5xl">{verdict}</span>
           </h2>
           <p className="mt-4 max-w-2xl text-lg text-asphalt-300">
             {spare > 0

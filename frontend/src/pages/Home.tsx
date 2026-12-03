@@ -1,10 +1,18 @@
+import { lazy, Suspense, useRef } from "react";
 import { Link } from "react-router";
 
+import Counter from "../components/bits/Counter";
+import { ScrollVelocity } from "../components/bits/ScrollVelocity";
+import VariableProximity from "../components/bits/VariableProximity";
 import { StartingGrid, type Slot } from "../components/StartingGrid";
 import { ErrorState, Headshot, Loading, Page, SectionTitle, TeamStripe } from "../components/ui";
 import type { Overview, RacePrediction, Season } from "../lib/api";
 import { argmax, longDate, pct, sessionTime, shortRaceName } from "../lib/format";
+import { gsap, reducedMotion, useGSAP } from "../lib/motion";
 import { useOverview, useRace, useSeason } from "../lib/queries";
+
+// below the fold, so it loads after the rest of the page
+const MiniRace = lazy(() => import("../components/race/MiniRace").then((m) => ({ default: m.MiniRace })));
 
 export function Home() {
   const overview = useOverview();
@@ -19,7 +27,24 @@ export function Home() {
   return (
     <>
       {next ? <Hero o={o} race={race.data} /> : <Page><p className="text-lg">No race scheduled yet.</p></Page>}
+      {race.data && <Ticker race={race.data} />}
       <Page className="space-y-20 pt-0 md:pt-0">
+        <section className="pt-16">
+          <SectionTitle
+            note={
+              <>
+                Five quick laps on whichever circuit you pick, with each car's pace set by the model's pecking order for that
+                track. For the actual odds, see the{" "}
+                <Link to="/race" className="underline underline-offset-2 hover:text-paint">race page</Link>.
+              </>
+            }
+          >
+            Race on any circuit
+          </SectionTitle>
+          <Suspense fallback={<div className="aspect-[16/9] animate-pulse rounded-xl bg-asphalt-850" />}>
+            <MiniRace defaultCircuit={next?.circuit_id} />
+          </Suspense>
+        </section>
         {o.clinch && <Champion o={o} />}
         {o.last && <LastRace o={o} />}
         {season.data && <SeasonStrip season={season.data} />}
@@ -41,24 +66,59 @@ function Hero({ o, race }: { o: Overview; race?: RacePrediction }) {
   const slots: Slot[] = ordered.map((d, i) => ({ driver: d, valueLabel: pct(d.p_win), best: i === bestWin }));
   const isFinale = next.round === next.n_rounds;
   const sessions = next.sessions;
+  const heroRef = useRef<HTMLElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const lampsRef = useRef<HTMLSpanElement>(null);
+
+  // Lights out: five red lights come on one by one, go out, and the field launches onto the grid.
+  // Played once per visit; skipped entirely with "reduce motion".
+  useGSAP(
+    () => {
+      if (!slots.length || !gridRef.current || reducedMotion() || sessionStorage.getItem("gc-lights")) return;
+      sessionStorage.setItem("gc-lights", "1");
+      const items = gridRef.current.querySelectorAll('[role="listitem"]');
+      const lamps = lampsRef.current?.querySelectorAll("[data-lamp]") ?? [];
+      const tl = gsap.timeline({ delay: 0.2 });
+      tl.set(items, { autoAlpha: 0, y: 18 });
+      lamps.forEach((lamp, i) =>
+        tl.to(lamp, { backgroundColor: "#ff2a1f", boxShadow: "0 0 12px 2px rgba(255,42,31,0.6)", duration: 0.05 }, 0.1 + i * 0.26),
+      );
+      tl.to(lamps, { backgroundColor: "#3a1513", boxShadow: "0 0 0 0 rgba(0,0,0,0)", duration: 0.05 }, "+=0.5");
+      tl.to(items, { autoAlpha: 1, y: 0, duration: 0.55, ease: "power4.out", stagger: 0.03 }, "<");
+    },
+    { dependencies: [slots.length], scope: heroRef },
+  );
 
   return (
-    <section className="border-b border-asphalt-750">
+    <section ref={heroRef} className="border-b border-asphalt-750">
       <div className="mx-auto grid max-w-[1240px] gap-12 px-5 pb-16 pt-12 md:pt-16 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
         <div className="flex flex-col">
           <p className="text-asphalt-300">
             Round {next.round} of {next.n_rounds}
             {isFinale ? ", the season finale" : ""}
           </p>
-          <h1 className="display mt-3 text-5xl sm:text-6xl xl:text-7xl">{next.race_name}</h1>
+          <h1 className="display mt-3 text-5xl sm:text-6xl xl:text-7xl">
+            <VariableProximity
+              label={next.race_name}
+              containerRef={heroRef}
+              radius={130}
+              falloff="gaussian"
+              fromFontVariationSettings="'wdth' 112, 'wght' 760"
+              toFontVariationSettings="'wdth' 125, 'wght' 900"
+            />
+          </h1>
           <p className="mt-4 text-lg text-asphalt-300">
             {next.circuit_name}, {next.locality}. Race on {longDate(sessions.race_start ?? next.date)}.
           </p>
 
           {fav ? (
             <p className="mt-10 max-w-xl text-2xl font-semibold leading-snug md:text-[1.75rem]">
-              {fav.name} is the favourite: <span className="text-purple">{pct(fav.p_win)}</span> to win and {pct(fav.p_podium)} to
-              finish on the podium.
+              {fav.name} is the favourite:{" "}
+              <span className="text-purple">
+                <Counter value={Math.round(fav.p_win * 100)} suffix="%" fontSize="inherit" />
+              </span>{" "}
+              to win and <Counter value={Math.round(fav.p_podium * 100)} suffix="%" fontSize="inherit" /> to finish on the
+              podium.
             </p>
           ) : (
             <div className="mt-10 h-16 max-w-xl rounded bg-asphalt-850" />
@@ -90,19 +150,46 @@ function Hero({ o, race }: { o: Overview; race?: RacePrediction }) {
           </dl>
         </div>
 
-        <div>
-          <div className="mb-4 flex items-baseline justify-between text-sm text-asphalt-400">
-            <span>{post ? "Starting grid" : "Expected grid"}</span>
+        <div ref={gridRef}>
+          <div className="mb-4 flex items-center justify-between text-sm text-asphalt-400">
+            <span className="flex items-center gap-3">
+              {post ? "Starting grid" : "Expected grid"}
+              <span ref={lampsRef} aria-hidden="true" className="flex gap-1">
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <span key={i} data-lamp className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: "#3a1513" }} />
+                ))}
+              </span>
+            </span>
             <span>Chance to win</span>
           </div>
           {slots.length ? (
-            <StartingGrid slots={slots} label={`${post ? "Starting" : "Expected"} grid with each driver's chance to win`} animate />
+            <StartingGrid slots={slots} label={`${post ? "Starting" : "Expected"} grid with each driver's chance to win`} />
           ) : (
             <Loading label="Running 20,000 races" />
           )}
         </div>
       </div>
     </section>
+  );
+}
+
+/** The next race's odds on a trackside-board band that speeds up as you scroll. */
+function Ticker({ race }: { race: RacePrediction }) {
+  const line = (
+    <span className="inline-flex items-center">
+      {race.drivers.slice(0, 12).map((d) => (
+        <span key={d.driver_id} className="mx-7 inline-flex items-center gap-3">
+          <span aria-hidden="true" className="inline-block h-[0.8em] w-[0.22em] -skew-x-12 rounded-[1px]" style={{ background: d.team.colour }} />
+          <span>{d.code}</span>
+          <span className="text-asphalt-400">{pct(d.p_win)}</span>
+        </span>
+      ))}
+    </span>
+  );
+  return (
+    <div className="overflow-hidden border-b border-asphalt-750 bg-asphalt-950/40 py-4" aria-label={`Chance to win the ${race.race_name}`}>
+      <ScrollVelocity texts={[line]} velocity={28} numCopies={3} fadeEdges skewWithVelocity={6} className="display text-2xl md:text-3xl" />
+    </div>
   );
 }
 
@@ -178,8 +265,32 @@ function LastRace({ o }: { o: Overview }) {
 
 function SeasonStrip({ season }: { season: Season }) {
   const rec = season.model_record;
+  const sectionRef = useRef<HTMLElement>(null);
+  const railRef = useRef<HTMLOListElement>(null);
+
+  // wide screens: the section holds still and the season slides past sideways as you scroll down
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add("(min-width: 1024px) and (prefers-reduced-motion: no-preference)", () => {
+        const rail = railRef.current;
+        const section = sectionRef.current;
+        if (!rail || !section) return;
+        const distance = () => Math.max(0, rail.scrollWidth - (rail.parentElement?.clientWidth ?? 0));
+        if (distance() < 40) return;
+        gsap.to(rail, {
+          x: () => -distance(),
+          ease: "none",
+          scrollTrigger: { trigger: section, start: "center center", end: () => `+=${distance()}`, scrub: 0.8, pin: true, invalidateOnRefresh: true },
+        });
+      });
+      return () => mm.revert();
+    },
+    { scope: sectionRef, dependencies: [season.races.length] },
+  );
+
   return (
-    <section>
+    <section ref={sectionRef}>
       <SectionTitle
         note={
           rec
@@ -189,8 +300,8 @@ function SeasonStrip({ season }: { season: Season }) {
       >
         {season.season}, race by race
       </SectionTitle>
-      <div className="-mx-5 overflow-x-auto px-5 pb-2" data-scroll>
-        <ol className="flex min-w-max gap-2">
+      <div className="-mx-5 overflow-x-auto px-5 pb-2 lg:overflow-hidden">
+        <ol ref={railRef} className="flex min-w-max gap-2">
           {season.races.map((r) => (
             <li key={r.round}>
               <Link
@@ -230,8 +341,23 @@ function SeasonStrip({ season }: { season: Season }) {
 function TrackRecord({ o }: { o: Overview }) {
   const m = o.model!.overall;
   const grid = o.model!.baselines.grid;
+  const ref = useRef<HTMLElement>(null);
+  useGSAP(
+    () => {
+      if (reducedMotion()) return;
+      gsap.from("[data-bar]", {
+        scaleX: 0,
+        transformOrigin: "left center",
+        duration: 1.1,
+        ease: "power3.out",
+        stagger: 0.12,
+        scrollTrigger: { trigger: ref.current, start: "top 80%", once: true },
+      });
+    },
+    { scope: ref },
+  );
   return (
-    <section className="grid gap-10 md:grid-cols-[1fr_1.1fr] md:items-center">
+    <section ref={ref} className="grid gap-10 md:grid-cols-[1fr_1.1fr] md:items-center">
       <div>
         <SectionTitle>Track record</SectionTitle>
         <p className="text-lg text-asphalt-300">
@@ -266,7 +392,7 @@ function Row({ name, v, best = false }: { name: string; v: number; best?: boolea
   return (
     <div className="grid grid-cols-[minmax(0,11rem)_1fr_3rem] items-center gap-3">
       <span className="truncate text-asphalt-300">{name}</span>
-      <span className="h-3 rounded-r-[3px]" style={{ width: `${v * 100}%`, background: best ? "var(--color-purple)" : "var(--color-asphalt-500)" }} />
+      <span data-bar className="h-3 rounded-r-[3px]" style={{ width: `${v * 100}%`, background: best ? "var(--color-purple)" : "var(--color-asphalt-500)" }} />
       <span className="tnum text-right">{pct(v)}</span>
     </div>
   );

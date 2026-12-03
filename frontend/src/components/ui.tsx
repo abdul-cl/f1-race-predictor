@@ -158,9 +158,9 @@ export function Select({
   hideLabel?: boolean;
 }) {
   return (
-    <label className="flex flex-col gap-1.5 text-sm">
+    <label className="flex max-w-full min-w-0 flex-col gap-1.5 text-sm">
       <span className={hideLabel ? "sr-only" : "text-asphalt-400"}>{label}</span>
-      <select className="field min-w-0 pr-8" value={value} onChange={(e) => onChange(e.target.value)}>
+      <select className="field w-full min-w-0 max-w-full pr-8" value={value} onChange={(e) => onChange(e.target.value)}>
         {children}
       </select>
     </label>

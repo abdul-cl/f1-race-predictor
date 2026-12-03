@@ -72,6 +72,13 @@ def cmd_export(args) -> None:
     print(f"exported {len(paths)} models to .npz")
 
 
+def cmd_tracks(args) -> None:
+    from .tracks import OUT, build_tracks
+
+    tracks = build_tracks()
+    print(f"wrote {len(tracks)} circuit outlines to {OUT}")
+
+
 def cmd_info(args) -> None:
     from . import config
     from .store import DataStore
@@ -113,6 +120,9 @@ def main(argv=None) -> None:
 
     p = sub.add_parser("export")
     p.set_defaults(func=cmd_export)
+
+    p = sub.add_parser("tracks")
+    p.set_defaults(func=cmd_tracks)
 
     p = sub.add_parser("info")
     p.set_defaults(func=cmd_info)
