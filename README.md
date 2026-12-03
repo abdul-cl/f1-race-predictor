@@ -76,7 +76,7 @@ You need Python 3.12+ (developed on 3.15 with PyTorch 2.15) and Node 20+.
 cd backend
 python -m venv .venv
 .venv/Scripts/activate          # Windows; use `source .venv/bin/activate` on macOS/Linux
-pip install -r requirements.txt # training + tests (includes PyTorch); the API alone needs only ../requirements.txt
+pip install -r requirements-dev.txt   # training + tests (adds PyTorch); the API alone needs only requirements.txt
 uvicorn app.main:app --port 8000
 ```
 
@@ -108,12 +108,12 @@ Optional settings (environment variables): `GRIDCAST_REFRESH_MIN` (background re
 
 The website and the API deploy together as one Vercel project, and GitHub keeps the data fresh. Nothing has to run on a server of your own, and nothing ever goes to sleep.
 
-- **`vercel.json`** builds the website from `frontend/` and turns `api/index.py` into a Python function that serves every `/api/...` route. Vercel installs only the root `requirements.txt` (NumPy, pandas, FastAPI).
+- **`vercel.json`** defines two [Vercel services](https://vercel.com/docs/services) under one domain. `web` builds the site from `frontend/` and answers every page. `api` runs the FastAPI app from `backend/` (`app.main:app`) and gets every `/api/...` request. Vercel installs only `backend/requirements.txt` (NumPy, pandas, FastAPI). The old app in `legacy/` isn't listed, so it isn't deployed.
 - **`.github/workflows/refresh.yml`** runs on GitHub's servers every 3 hours, and every hour on race weekends. It downloads new results and practice laps, retrains the live models after each race, saves the next race's prediction, and commits whatever changed. Each commit makes Vercel redeploy with the new data.
 
 Setup:
 
-1. **Vercel:** sign in at [vercel.com](https://vercel.com) with GitHub, then choose **Add New > Project** and import this repository. Leave every setting as it is (they come from `vercel.json`) and click **Deploy**. The site goes live at `https://<project-name>.vercel.app`.
+1. **Vercel:** sign in at [vercel.com](https://vercel.com) with GitHub, then choose **Add New > Project** and import this repository. Vercel reads the two services from `vercel.json`, so you don't need to add any settings or environment variables. Click **Deploy**, and the site goes live at `https://<project-name>.vercel.app`.
 2. **Let the Action commit:** on GitHub, go to the repository's **Settings > Actions > General > Workflow permissions**, choose **Read and write permissions**, and save.
 3. **Test it once:** open the **Actions** tab, select **Refresh data and predictions**, then **Run workflow**. It takes about 3 to 5 minutes and only commits if something changed.
 4. **Optional, your own domain:** in Vercel, go to **Project > Settings > Domains**.
@@ -123,8 +123,7 @@ Vercel's free Hobby plan is for non-commercial projects. GitHub pauses scheduled
 ## Project layout
 
 ```
-api/index.py      Vercel entrypoint for the API
-vercel.json       Vercel build + routing;  requirements.txt: what the live API installs
+vercel.json       Vercel services: "web" (frontend/) + "api" (backend/, app.main:app) on one domain
 .github/workflows/refresh.yml   scheduled data refresh, retraining and redeploys
 backend/
   app/

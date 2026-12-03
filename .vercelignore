@@ -1,4 +1,5 @@
-# Not needed to build the site or run the API on Vercel
+# Not needed to build the site or run the API on Vercel (legacy/ also holds an old Vite app
+# that Vercel would otherwise detect)
 legacy/
 docs/
 .claude/
