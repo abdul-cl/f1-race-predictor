@@ -1882,3 +1882,25 @@ season,round,driver_id,number,acronym,full_name,team_name,team_colour,headshot_u
 2026,22,bottas,77,BOT,Valtteri BOTTAS,Cadillac,909090,https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/V/VALBOT01_Valtteri_Bottas/valbot01.png.transform/1col/image.png
 2026,22,piastri,81,PIA,Oscar PIASTRI,McLaren,F47600,https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/O/OSCPIA01_Oscar_Piastri/oscpia01.png.transform/1col/image.png
 2026,22,bearman,87,BEA,Oliver BEARMAN,Haas F1 Team,9C9FA2,https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/O/OLIBEA01_Oliver_Bearman/olibea01.png.transform/1col/image.png
+2026,23,norris,1,NOR,Lando NORRIS,McLaren,F47600,https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/L/LANNOR01_Lando_Norris/lannor01.png.transform/1col/image.png
+2026,23,max_verstappen,3,VER,Max VERSTAPPEN,Red Bull Racing,4781D7,https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/M/MAXVER01_Max_Verstappen/maxver01.png.transform/1col/image.png
+2026,23,bortoleto,5,BOR,Gabriel BORTOLETO,Audi,F50537,https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/G/GABBOR01_Gabriel_Bortoleto/gabbor01.png.transform/1col/image.png
+2026,23,hadjar,6,HAD,Isack HADJAR,Red Bull Racing,4781D7,https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/I/ISAHAD01_Isack_Hadjar/isahad01.png.transform/1col/image.png
+2026,23,gasly,10,GAS,Pierre GASLY,Alpine,00A1E8,https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/P/PIEGAS01_Pierre_Gasly/piegas01.png.transform/1col/image.png
+2026,23,perez,11,PER,Sergio PEREZ,Cadillac,909090,https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/S/SERPER01_Sergio_Perez/serper01.png.transform/1col/image.png
+2026,23,antonelli,12,ANT,Kimi ANTONELLI,Mercedes,00D7B6,https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/K/ANDANT01_Kimi_Antonelli/andant01.png.transform/1col/image.png
+2026,23,alonso,14,ALO,Fernando ALONSO,Aston Martin,229971,https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/F/FERALO01_Fernando_Alonso/feralo01.png.transform/1col/image.png
+2026,23,leclerc,16,LEC,Charles LECLERC,Ferrari,ED1131,https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/C/CHALEC01_Charles_Leclerc/chalec01.png.transform/1col/image.png
+2026,23,stroll,18,STR,Lance STROLL,Aston Martin,229971,https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/L/LANSTR01_Lance_Stroll/lanstr01.png.transform/1col/image.png
+2026,23,albon,23,ALB,Alexander ALBON,Williams,1868DB,https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/A/ALEALB01_Alexander_Albon/alealb01.png.transform/1col/image.png
+2026,23,hulkenberg,27,HUL,Nico HULKENBERG,Audi,F50537,https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/N/NICHUL01_Nico_Hulkenberg/nichul01.png.transform/1col/image.png
+2026,23,lawson,30,LAW,Liam LAWSON,Racing Bulls,6C98FF,https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/L/LIALAW01_Liam_Lawson/lialaw01.png.transform/1col/image.png
+2026,23,arvid_lindblad,41,LIN,Arvid LINDBLAD,Racing Bulls,6C98FF,https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/A/ARVLIN01_Arvid_Lindblad/arvlin01.png.transform/1col/image.png
+2026,23,colapinto,43,COL,Franco COLAPINTO,Alpine,00A1E8,https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/F/FRACOL01_Franco_Colapinto/fracol01.png.transform/1col/image.png
+2026,23,hamilton,44,HAM,Lewis HAMILTON,Ferrari,ED1131,https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/L/LEWHAM01_Lewis_Hamilton/lewham01.png.transform/1col/image.png
+2026,23,rafael_camara,51,CAM,Rafael CAMARA,Haas F1 Team,9C9FA2,
+2026,23,sainz,55,SAI,Carlos SAINZ,Williams,1868DB,https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/C/CARSAI01_Carlos_Sainz/carsai01.png.transform/1col/image.png
+2026,23,russell,63,RUS,George RUSSELL,Mercedes,00D7B6,https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/G/GEORUS01_George_Russell/georus01.png.transform/1col/image.png
+2026,23,bottas,77,BOT,Valtteri BOTTAS,Cadillac,909090,https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/V/VALBOT01_Valtteri_Bottas/valbot01.png.transform/1col/image.png
+2026,23,piastri,81,PIA,Oscar PIASTRI,McLaren,F47600,https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/O/OSCPIA01_Oscar_Piastri/oscpia01.png.transform/1col/image.png
+2026,23,bearman,87,BEA,Oliver BEARMAN,Haas F1 Team,9C9FA2,https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/O/OLIBEA01_Oliver_Bearman/olibea01.png.transform/1col/image.png
