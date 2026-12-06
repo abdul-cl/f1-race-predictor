@@ -470,9 +470,9 @@
    "live_model": {
     "trained_through": [
      2026,
-     22
+     23
     ],
-    "events": 351,
+    "events": 352,
     "temperature": 0.9000000000000004,
     "win_temperature": 1.0000000000000004,
     "seeds": 5,
@@ -948,9 +948,9 @@
    "live_model": {
     "trained_through": [
      2026,
-     22
+     23
     ],
-    "events": 351,
+    "events": 352,
     "temperature": 1.0000000000000004,
     "win_temperature": 1.1000000000000005,
     "seeds": 5,
@@ -1543,11 +1543,11 @@
    "live_model": {
     "trained_through": [
      2026,
-     22
+     23
     ],
-    "events": 351,
-    "temperature": 0.9500000000000004,
-    "win_temperature": 0.9000000000000004,
+    "events": 352,
+    "temperature": 1.0500000000000005,
+    "win_temperature": 0.9500000000000004,
     "seeds": 5,
     "params": 13143
    }
@@ -1581,7 +1581,7 @@
   "first_season": 2010,
   "latest": {
    "season": 2026,
-   "round": 22
+   "round": 23
   },
   "events": {
    "quali": 351,
