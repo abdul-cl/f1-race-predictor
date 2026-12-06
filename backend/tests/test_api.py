@@ -55,6 +55,46 @@ def _grid_only_model(pred):
     pred.cache = type(pred.cache)(128)
 
 
+def test_grid_lab_takes_qualifying_pace_from_the_model_not_the_grid(client):
+    from app.features import Weekend
+
+    pred = client.app.state.predictor
+    nxt = pred.store.next_race()
+    as_of = (int(nxt["season"]), int(nxt["round"]))
+    entrants = pred.lineup(*as_of)
+    qpos, qgap = pred.expected_quali(pred.history(*as_of), as_of, "north", entrants, Weekend())
+    assert sorted(qpos.values()) == list(range(1, len(entrants) + 1))
+    order = sorted(qpos, key=qpos.get)
+    assert qgap[order[0]] == 0.0
+    assert all(qgap[a] <= qgap[b] for a, b in zip(order, order[1:]))  # further back, further off pole
+
+
+def test_grid_lab_grid_does_not_make_a_car_faster(client):
+    """Putting a slow car on pole must not tell the race model that it out-qualified everyone."""
+    from app.features import TASK_FEATURES
+
+    pred = client.app.state.predictor
+    ens = pred.live["race"]
+    qi = TASK_FEATURES["race"].index("q_gap")
+    for m in ens.models:  # a race model that only looks at one-lap pace
+        for k in ("head.3.weight", "head.3.bias", "wide.weight", "wide.bias"):
+            m.p[k][...] = 0.0
+        m.p["wide.weight"][0, qi] = -4.0
+        m.p["wide.weight"][1, qi] = -4.0
+    ens.temperature = ens.win_temperature = 1.0
+    pred.cache = type(pred.cache)(128)
+    ids = client.get("/api/grid-lab/options").json()["default_grid"]
+
+    def favourite(order):
+        grid = [{"driver_id": d, "position": i + 1} for i, d in enumerate(order)]
+        r = client.post("/api/grid-lab", json={"circuit_id": "north", "grid": grid}).json()
+        best = max(r["drivers"], key=lambda d: d["p_win"])
+        assert best["p_win"] > 2 / len(r["drivers"])  # pace is known, so the odds aren't flat
+        return best["driver_id"]
+
+    assert favourite(ids) == favourite(ids[::-1])
+
+
 def test_grid_lab_respects_the_grid(client):
     _grid_only_model(client.app.state.predictor)
     opts = client.get("/api/grid-lab/options").json()

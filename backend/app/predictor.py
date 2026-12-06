@@ -346,10 +346,14 @@ class Predictor:
         hist = self.history(*as_of)
         entrants = [e for e in self.lineup(*as_of) if e[0] in grid]
         ids = [e[0] for e in entrants]
-        wk = Weekend(grid={d: int(grid[d]) for d in ids}, quali_pos={d: int(grid[d]) for d in ids if grid[d] > 0})
+        wk = Weekend(grid={d: int(grid[d]) for d in ids})
         if st.has_results(as_of[0], as_of[1]) is False and (as_of[0], as_of[1]) == (season, rnd):
             real = weekend_info(st, season, rnd, "race")
             wk.fp, wk.sprint_pos = real.fp, real.sprint_pos
+        # The grid you set is only where the cars start: it doesn't make a car faster. How quick each
+        # car is over a lap still comes from its pace (the qualifying model at this circuit), so a slow
+        # car put on pole is a slow car on pole, not one that out-qualified everybody.
+        wk.quali_pos, wk.quali_gap = self.expected_quali(hist, as_of, circuit_id, entrants, wk)
         # form and season context are "now"; only the circuit is the one picked
         X = task_features(hist, as_of[0], as_of[1], self.n_rounds(as_of[0]), circuit_id, entrants, "race", wk)
         ens = self.live["race"]
@@ -378,6 +382,40 @@ class Predictor:
                 "mode": "custom", "chaos": chaos, "drivers": rows, "model": self._model_info(ens),
                 "samples": int(len(pos)), "form_as_of": {"season": as_of[0], "round": as_of[1]},
                 "generated_at": utcnow().isoformat()}
+
+    def expected_quali(self, hist: History, as_of: tuple[int, int], circuit_id: str,
+                       entrants: list[tuple[str, str]], wk: Weekend) -> tuple[dict, dict]:
+        """Where each car would qualify on pace at `circuit_id`, and its likely gap to pole there.
+
+        Positions: the qualifying model's expected order. Gaps: the typical gap to pole for that
+        position in the last two seasons (the qualifying model ranks, it doesn't time laps)."""
+        ids = [e[0] for e in entrants]
+        Xq = task_features(hist, as_of[0], as_of[1], self.n_rounds(as_of[0]), circuit_id, entrants, "quali",
+                           Weekend(fp=wk.fp, sprint_pos=wk.sprint_pos))
+        qp = self.live["quali"].predict(Xq, ids)
+        pos, _ = sample_positions(qp.score, qp.win, None, 2000, np.random.default_rng(7))
+        order = np.argsort(pos.mean(0), kind="stable")  # expected qualifying order, quickest first
+        gaps = self.typical_quali_gaps()
+        quali_pos, quali_gap = {}, {}
+        for place, i in enumerate(order):
+            quali_pos[ids[i]] = place + 1
+            quali_gap[ids[i]] = float(gaps[min(place, len(gaps) - 1)])
+        return quali_pos, quali_gap
+
+    def typical_quali_gaps(self) -> np.ndarray:
+        """Median gap to pole (%) for each qualifying position over the last two seasons."""
+        key = ("quali_gaps", self.store.version)
+        hit = self.cache.get(key)
+        if hit is not None:
+            return hit
+        q = self.store.qualifying
+        recent = q[q["season"] >= q["season"].max() - 1].copy()
+        recent["best"] = recent[["q1_ms", "q2_ms", "q3_ms"]].min(axis=1)
+        recent = recent[recent["best"].notna() & recent["position"].notna()]
+        recent["gap"] = (recent["best"] / recent.groupby(["season", "round"])["best"].transform("min") - 1) * 100
+        by_pos = recent.groupby("position")["gap"].median().sort_index()
+        gaps = np.maximum.accumulate(by_pos.to_numpy()) if not by_pos.empty else np.linspace(0, 2.5, 24)
+        return self.cache.put(key, gaps)
 
     # -------------------------------------------------------- explanation
     def explain(self, ens: Ensemble, X: np.ndarray, ids: list[str]) -> list[list[dict]]:
