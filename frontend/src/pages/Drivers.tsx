@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 
 import { Headline } from "../components/Headline";
 import { ErrorState, Headshot, Loading, Page, Select, TeamStripe } from "../components/ui";
 import type { DriverSeason } from "../lib/api";
 import { num, ordinal, points } from "../lib/format";
+import { gsap, reducedMotion, useGSAP } from "../lib/motion";
 import { useDrivers, useSeasons } from "../lib/queries";
 
 /** Columns of the timing tower: on wide screens every number gets its own column, on phones a line of text. */
@@ -125,6 +126,22 @@ function Row({ d, pos, modelRank, n, best }: {
  */
 function Form({ form, n }: { form: DriverSeason["form"]; n: number }) {
   const [at, setAt] = useState<number | null>(null);
+  // the season plays out, race by race, the first time the strip comes on screen
+  const strip = useRef<HTMLDivElement>(null);
+  useGSAP(
+    () => {
+      if (!strip.current || reducedMotion()) return;
+      gsap.from(strip.current.children, {
+        scaleY: 0,
+        transformOrigin: "50% 100%",
+        duration: 0.35,
+        ease: "power2.out",
+        stagger: 0.014,
+        scrollTrigger: { trigger: strip.current, start: "top 94%", once: true },
+      });
+    },
+    { scope: strip, dependencies: [form.length] },
+  );
   if (!form.length) return <span className="hidden lg:block" />;
   const field = Math.max(n, 20);
   const read = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -144,6 +161,7 @@ function Form({ form, n }: { form: DriverSeason["form"]; n: number }) {
         </span>
       )}
       <div
+        ref={strip}
         className="flex h-8 items-end gap-[2px]"
         role="img"
         aria-label={`Results: ${form.map((r) => (r.pos ? `P${r.pos}` : "DNF")).join(", ")}`}
