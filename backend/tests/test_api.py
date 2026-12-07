@@ -182,6 +182,77 @@ def test_pre_race_prediction_is_kept_after_the_race(tmp_path, trained):
     assert any(d["actual_pos"] == 1 for d in after["drivers"])
 
 
+def _models_only(tmp_path, trained):
+    """A private copy of the trained models, with no predictions saved yet."""
+    import shutil
+
+    models = tmp_path / "models"
+    shutil.copytree(trained, models, ignore=shutil.ignore_patterns("*.json"))
+    return models
+
+
+def _flatten(ens):
+    """Hand-set weights: every driver gets the same rating, so everyone has the same chance."""
+    for m in ens.models:
+        for k in ("head.3.weight", "head.3.bias", "wide.weight", "wide.bias"):
+            if k in m.p:
+                m.p[k][...] = 0.0
+
+
+def _quali_order(store, season, rnd):
+    q = store.qualifying[(store.qualifying["season"] == season) & (store.qualifying["round"] == rnd)]
+    return dict(zip(q["driver_id"], q["position"].astype(int)))
+
+
+def test_pre_quali_prediction_is_kept_after_qualifying(tmp_path, trained):
+    """Odds saved before qualifying are shown next to the result once the session has run, even for
+    an event the backtest doesn't cover, and after the live model has been retrained."""
+    models = _models_only(tmp_path, trained)
+    before = Predictor(make_store(tmp_path), models_dir=models).predict_quali(2029, 6)  # still to come
+    assert before["mode"] in ("pre_weekend", "practice")
+    published = {d["driver_id"]: d["p_pole"] for d in before["drivers"]}
+    assert max(published.values()) > 0.2  # a clear favourite, unlike the flat model below
+
+    done = make_store(tmp_path / "after", upcoming_last=0)  # qualifying has run
+    pred = Predictor(done, models_dir=models)
+    _flatten(pred.live["quali"])  # retrained since: its odds must not be the ones shown
+    with TestClient(build_app(done, pred, background=False)) as c:
+        q = c.get("/api/quali/2029/6").json()
+    assert q["mode"] == "completed"
+    assert "published before qualifying" in q["model"]["note"]
+    assert {d["driver_id"]: d["p_pole"] for d in q["drivers"]} == pytest.approx(published, abs=1e-4)
+    assert {d["driver_id"]: d["actual_pos"] for d in q["drivers"]} == _quali_order(done, 2029, 6)
+
+
+def test_finished_qualifying_with_nothing_saved_uses_a_model_that_never_saw_the_season(tmp_path, trained):
+    """No backtest and no odds saved before the session: the walk-forward model for that season
+    stands in, never the live model (which has already seen the session)."""
+    import shutil
+
+    models = _models_only(tmp_path, trained)
+    (models / "walkforward").mkdir()
+    shutil.copy(models / "quali.npz", models / "walkforward" / "quali_2029.npz")
+    done = make_store(tmp_path, upcoming_last=0)
+    pred = Predictor(done, models_dir=models)
+    _flatten(pred.live["quali"])
+    q = pred.predict_quali(2029, 6)
+    assert q["mode"] == "completed"
+    assert "never seen" in q["model"]["note"]
+    assert max(d["p_pole"] for d in q["drivers"]) > 0.2  # the walk-forward model, not the flat live one
+    assert {d["driver_id"]: d["actual_pos"] for d in q["drivers"]} == _quali_order(done, 2029, 6)
+
+
+def test_quali_odds_are_not_saved_once_the_session_has_started(tmp_path, trained):
+    """Only a prediction made before qualifying starts may be shown as the odds from before it."""
+    models = _models_only(tmp_path, trained)
+    st = make_store(tmp_path)
+    started = (st.races["season"] == 2029) & (st.races["round"] == 6)
+    st.races.loc[started, "quali"] = "2026-01-01T11:00:00Z"  # under way, no result yet; the race is still to come
+    Predictor(st, models_dir=models).predict_quali(2029, 6)
+    done = make_store(tmp_path / "after", upcoming_last=0)
+    assert Predictor(done, models_dir=models).predict_quali(2029, 6)["mode"] != "completed"
+
+
 def test_errors_are_json(client):
     r = client.get("/api/race/1999/1")
     assert r.status_code == 404 and "detail" in r.json()

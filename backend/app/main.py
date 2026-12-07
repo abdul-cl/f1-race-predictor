@@ -77,10 +77,13 @@ def build_app(store: DataStore | None = None, predictor: Predictor | None = None
             report = app.state.store.refresh()
             app.state.store.save()
             log.info("refresh done: %s", report)
-            # re-run the next race so its saved pre-race prediction includes the latest session
+            # re-run the next race so its saved pre-qualifying and pre-race predictions include the
+            # latest session
             nxt = app.state.store.next_race()
             if nxt and app.state.predictor and app.state.predictor.ready:
-                app.state.predictor.predict_race(int(nxt["season"]), int(nxt["round"]), explain=False)
+                season, rnd = int(nxt["season"]), int(nxt["round"])
+                app.state.predictor.predict_quali(season, rnd)
+                app.state.predictor.predict_race(season, rnd, explain=False)
         except Exception as exc:
             log.warning("refresh failed: %s", exc)
         finally:

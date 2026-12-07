@@ -24,6 +24,11 @@ log = logging.getLogger(__name__)
 
 RACE_POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1]
 
+# Live predictions are saved until their session starts, then shown next to the result:
+# the file each task's are saved in, and the schedule column with that session's start.
+SAVED_FILES = {"race": "live_predictions.json", "quali": "live_quali_predictions.json"}
+SESSION_START = {"race": "race_start", "quali": "quali"}
+
 
 class LRU:
     def __init__(self, size: int = 64):
@@ -56,6 +61,7 @@ class Predictor:
         self.metrics: dict = {}
         self.backtest: dict = {}
         self.frozen: dict = {}  # live pre-race predictions, saved until the lights go out
+        self.frozen_quali: dict = {}  # live pre-qualifying predictions, saved until the session starts
         self.freeze_lock = threading.Lock()
         self.cache = LRU(128)
         self.hist_cache = LRU(24)
@@ -72,42 +78,52 @@ class Predictor:
         self.metrics = json.loads(m.read_text()) if m.exists() else {}
         b = self.models_dir / "backtest_predictions.json"
         self.backtest = json.loads(b.read_text()) if b.exists() else {}
-        f = self.models_dir / "live_predictions.json"
+        f = self.models_dir / SAVED_FILES["race"]
         self.frozen = json.loads(f.read_text()) if f.exists() else {}
+        f = self.models_dir / SAVED_FILES["quali"]
+        self.frozen_quali = json.loads(f.read_text()) if f.exists() else {}
         self.cache = LRU(128)
 
-    # --------------------------------------------- predictions made before a race
-    def _freeze(self, season: int, rnd: int, out: dict) -> None:
-        """Keep the latest live prediction for a race until it starts; after the race it is
-        shown next to the result (races after the last walk-forward run have no backtest).
-        Only written when the prediction itself changes, and never on a read-only deployment
-        (there the GitHub Action saves it: python -m app.cli predict-next)."""
+    # ------------------------------------ predictions made before a session
+    def _saved(self, task: str) -> dict:
+        return self.frozen_quali if task == "quali" else self.frozen
+
+    def _freeze(self, task: str, season: int, rnd: int, out: dict) -> None:
+        """Keep the latest live prediction for a race or qualifying session until the session
+        starts; afterwards it is shown next to the result (sessions after the last walk-forward
+        run have no backtest). Only written when the prediction itself changes, and never on a
+        read-only deployment (there the GitHub Action saves it: python -m app.cli predict-next)."""
         if config.READ_ONLY:
             return
-        start = parse_ts((self.store.race(season, rnd) or {}).get("race_start"))
+        start = parse_ts((self.store.race(season, rnd) or {}).get(SESSION_START[task]))
         if start is None or utcnow() >= start:
             return
         rows = out["drivers"]
+        # saved under the backtest's names, so both are shown the same way: in qualifying, pole,
+        # top three and Q3 play the parts of win, podium and points (and nobody retires)
+        names = {"p_win": "p_pole", "p_podium": "p_top3", "p_points": "p_q3"} if task == "quali" else {}
         rec = {
             "season": season, "round": rnd, "circuit_id": out.get("circuit_id"), "mode": out["mode"],
             "made_at": utcnow().isoformat(),
             "drivers": [d["driver_id"] for d in rows], "constructors": [d["team"]["id"] for d in rows],
-            **{k: [round(float(d[k]), 4) for d in rows] for k in ("p_win", "p_podium", "p_points", "exp_pos", "p_dnf")},
+            **{k: [round(float(d.get(names.get(k, k), 0.0)), 4) for d in rows]
+               for k in ("p_win", "p_podium", "p_points", "exp_pos", "p_dnf")},
         }
+        saved = self._saved(task)
         key = f"{season}-{rnd}"
-        old = self.frozen.get(key)
+        old = saved.get(key)
         if old and {k: v for k, v in old.items() if k != "made_at"} == {k: v for k, v in rec.items() if k != "made_at"}:
             return  # same prediction: don't touch the file
         with self.freeze_lock:
-            self.frozen[key] = rec
-            path = self.models_dir / "live_predictions.json"
+            saved[key] = rec
+            path = self.models_dir / SAVED_FILES[task]
             try:
                 path.parent.mkdir(parents=True, exist_ok=True)
                 tmp = path.with_suffix(".tmp")
-                tmp.write_text(json.dumps(self.frozen))
+                tmp.write_text(json.dumps(saved))
                 tmp.replace(path)
             except OSError as exc:  # read-only filesystem somewhere unexpected: keep it in memory
-                log.warning("could not save the pre-race prediction: %s", exc)
+                log.warning("could not save the %s prediction: %s", task, exc)
 
     def pre_race_record(self, task: str, season: int, rnd: int) -> tuple[dict | None, str | None]:
         """What the model said before a finished session: the walk-forward backtest when there
@@ -116,24 +132,37 @@ class Predictor:
         bt = self.backtest.get(task, {}).get(key)
         if bt:
             return bt, "backtest"
-        fr = self.frozen.get(key) if task == "race" else None
-        if fr and self.store.has_results(season, rnd):
-            res = self.store.results[(self.store.results["season"] == season) & (self.store.results["round"] == rnd)]
-            pos = {r.driver_id: int(r.position_order) - 1 if r.classified else -1 for r in res.itertuples()}
+        fr = self._saved(task).get(key) if task in SAVED_FILES else None
+        pos = self._actual(task, season, rnd) if fr else None
+        if pos:
             return {**fr, "actual": [pos.get(d, -1) for d in fr["drivers"]]}, "live"
         return None, None
+
+    def _actual(self, task: str, season: int, rnd: int) -> dict[str, int]:
+        """Where each driver ended up in a session that has run: 0-based, -1 = not classified.
+        Empty when there is no result yet."""
+        st = self.store
+        if task == "quali":
+            q = st.qualifying[(st.qualifying["season"] == season) & (st.qualifying["round"] == rnd)]
+            return {r.driver_id: int(r.position) - 1 for r in q.itertuples() if pd.notna(r.position)}
+        res = st.results[(st.results["season"] == season) & (st.results["round"] == rnd)]
+        return {r.driver_id: int(r.position_order) - 1 if r.classified else -1 for r in res.itertuples()}
 
     @property
     def ready(self) -> bool:
         return all(t in self.live for t in ("quali", "race", "race_pre"))
 
-    def season_model(self, task: str, season: int) -> tuple[Ensemble, str]:
-        """The walk-forward model for `season` (never saw that season), else the live model."""
+    def walkforward_model(self, task: str, season: int) -> Ensemble | None:
+        """The walk-forward model for `season`, trained only on the seasons before it."""
         key = (task, season)
         if key not in self.walkforward:
             p = self.models_dir / "walkforward" / f"{task}_{season}.npz"
             self.walkforward[key] = Ensemble.load(p) if p.exists() else None
-        ens = self.walkforward[key]
+        return self.walkforward[key]
+
+    def season_model(self, task: str, season: int) -> tuple[Ensemble, str]:
+        """The walk-forward model for `season` (never saw that season), else the live model."""
+        ens = self.walkforward_model(task, season)
         if ens is not None:
             return ens, (f"Played out by a version of the model trained only on {config.FIRST_SEASON} to {season - 1} "
                          f"races, so it never saw how {season} turned out.")
@@ -231,22 +260,22 @@ class Predictor:
         st = self.store
         meta = self.event_meta(season, rnd)
         q_done = not st.qualifying[(st.qualifying["season"] == season) & (st.qualifying["round"] == rnd)].empty
-        backtest = self.backtest.get("quali", {}).get(f"{season}-{rnd}")
-        if q_done and backtest:
-            out = self._from_backtest(backtest, meta, "quali")
-            out["mode"] = "completed"
-            return self.cache.put(key, out)
+        if q_done:
+            # The odds from before the session, never the live model's: it may have been retrained on it.
+            record, kind = self.pre_race_record("quali", season, rnd)
+            if record is None:
+                record = self._quali_walkforward(season, rnd, meta["circuit_id"])
+            if record:
+                out = self._from_backtest(record, meta, "quali")
+                out["mode"] = "completed"
+                if kind == "live":
+                    out["model"] = {"task": "quali", "out_of_sample": True,
+                                    "note": "These are the odds published before qualifying started"}
+                return self.cache.put(key, out)
         entrants = self.lineup(season, rnd)
-        hist = self.history(season, rnd)
         wk = weekend_info(st, season, rnd, "quali")
-        X = task_features(hist, season, rnd, self.n_rounds(season), meta["circuit_id"], entrants, "quali", wk)
         ens = self.live["quali"]
-        ids = [e[0] for e in entrants]
-        pred = ens.predict(X, ids)
-        scores = pred.score
-        rng = np.random.default_rng(season * 100 + rnd)
-        pos, dnf = sample_positions(pred.score, pred.win, None, config.RACE_SAMPLES, rng)
-        summ = summarize(pos, dnf, RACE_POINTS)
+        summ, scores = self._quali_odds(ens, season, rnd, meta["circuit_id"], entrants, wk)
         cards = self.driver_cards(season, entrants)
         rows = []
         for i, c in enumerate(cards):
@@ -265,7 +294,42 @@ class Predictor:
                                            ["session"].unique().tolist()) if not st.fp_pace.empty else [],
                "model": self._model_info(ens), "samples": config.RACE_SAMPLES,
                "generated_at": utcnow().isoformat()}
+        if not q_done:
+            self._freeze("quali", season, rnd, out)
         return self.cache.put(key, out)
+
+    def _quali_odds(self, ens: Ensemble, season: int, rnd: int, circuit_id: str,
+                    entrants: list[tuple[str, str]], wk: Weekend) -> tuple[dict, np.ndarray]:
+        """Play out qualifying with `ens`: the sampled summary, and each driver's rating."""
+        X = task_features(self.history(season, rnd), season, rnd, self.n_rounds(season), circuit_id, entrants,
+                          "quali", wk)
+        pred = ens.predict(X, [e[0] for e in entrants])
+        rng = np.random.default_rng(season * 100 + rnd)
+        pos, dnf = sample_positions(pred.score, pred.win, None, config.RACE_SAMPLES, rng)
+        return summarize(pos, dnf, RACE_POINTS), pred.score
+
+    def _quali_walkforward(self, season: int, rnd: int, circuit_id: str) -> dict | None:
+        """A finished qualifying with no backtest and nothing saved before it (it ran after the last
+        full training run): the odds from the walk-forward model for that season, which never saw
+        any of it, from what was known before the session. Same shape as a backtest record."""
+        ens = self.walkforward_model("quali", season)
+        pos = self._actual("quali", season, rnd)
+        if ens is None or len(pos) < 2:
+            return None
+        st = self.store
+        q = st.qualifying[(st.qualifying["season"] == season) & (st.qualifying["round"] == rnd)]
+        entrants = [(r.driver_id, r.constructor_id) for r in q.sort_values("position").itertuples()
+                    if r.driver_id in pos]
+        summ, _ = self._quali_odds(ens, season, rnd, circuit_id, entrants, weekend_info(st, season, rnd, "quali"))
+
+        def r4(v):
+            return [round(float(x), 4) for x in v]
+
+        return {"season": season, "round": rnd, "circuit_id": circuit_id,
+                "drivers": [e[0] for e in entrants], "constructors": [e[1] for e in entrants],
+                "p_win": r4(summ["p_win"]), "p_podium": r4(summ["p_podium"]), "p_points": r4(summ["p_points"]),
+                "exp_pos": r4(summ["exp_pos"]), "p_dnf": r4(summ["p_dnf"]),
+                "actual": [pos[e[0]] for e in entrants]}
 
     # --------------------------------------------------------------- race
     def predict_race(self, season: int, rnd: int, explain: bool = True) -> dict:
@@ -329,7 +393,7 @@ class Predictor:
         out = {**meta, "mode": mode, "drivers": rows, "model": self._model_info(ens),
                "samples": int(len(pos)), "generated_at": utcnow().isoformat()}
         if not st.has_results(season, rnd):
-            self._freeze(season, rnd, out)
+            self._freeze("race", season, rnd, out)
         return self.cache.put(key, out)
 
     def predict_custom(self, season: int, circuit_id: str, grid: dict[str, int], rnd: int | None = None,

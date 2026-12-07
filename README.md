@@ -79,7 +79,7 @@ Lap-time pace and the upgrade inputs (December 2026) took qualifying log-loss fr
 
 Before qualifying, the race page now uses the pre-qualifying race model directly. In the backtest it beat the old approach (simulate qualifying, then race from each sampled grid) in 7 of the 9 seasons from 2014 to 2022, so the "race before qualifying" row grades exactly what the page shows.
 
-In 2026 its pre-race favourite won 15 of 22 races, from a model that hadn't seen a single 2026 result. From now on, the live model's last prediction before each race is saved (`backend/models/live_predictions.json`), so every new race also gets an honest before-and-after.
+In 2026 its pre-race favourite won 15 of 23 races, from a model that hadn't seen a single 2026 result. From now on, the live model's last predictions before each race and each qualifying session are saved (`backend/models/live_predictions.json` and `backend/models/live_quali_predictions.json`), so every new weekend gets an honest before-and-after.
 
 ## Running it
 

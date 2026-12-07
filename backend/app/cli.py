@@ -3,7 +3,7 @@
     python -m app.cli refresh [--full] [--no-openf1]   download / update the data snapshot
     python -m app.cli train [--seasons 2014-2026]       walk-forward backtest + live models
     python -m app.cli train --live-only [--if-new-results]  retrain only the live models
-    python -m app.cli predict-next                      save the next race's pre-race prediction
+    python -m app.cli predict-next                      save the next race's pre-qualifying and pre-race predictions
     python -m app.cli export                            write .npz (NumPy) copies of every .pt model
     python -m app.cli upgrades                          FIA upgrade declarations -> data/snapshot/upgrades.csv
     python -m app.cli info                              what the snapshot and models contain
@@ -46,7 +46,8 @@ def cmd_train(args) -> None:
 
 
 def cmd_predict_next(args) -> None:
-    """Run the next race's prediction so the pre-race call is saved (models/live_predictions.json)."""
+    """Run the next race's predictions so the calls made before qualifying and before the race
+    are saved (models/live_quali_predictions.json, models/live_predictions.json)."""
     from .predictor import Predictor
     from .store import DataStore
 
@@ -57,10 +58,13 @@ def cmd_predict_next(args) -> None:
     if not nxt or not pred.ready:
         print("no upcoming race (or no trained models): nothing to save")
         return
-    out = pred.predict_race(int(nxt["season"]), int(nxt["round"]), explain=False)
+    season, rnd = int(nxt["season"]), int(nxt["round"])
+    q = pred.predict_quali(season, rnd)
+    pole = max(q["drivers"], key=lambda d: d["p_pole"])
+    out = pred.predict_race(season, rnd, explain=False)
     fav = out["drivers"][0]
-    print(f"{nxt['season']} round {nxt['round']} {nxt['race_name']} ({out['mode']}): "
-          f"favourite {fav['name']} {fav['p_win']:.1%}")
+    print(f"{season} round {rnd} {nxt['race_name']}: qualifying ({q['mode']}) favourite {pole['name']} "
+          f"{pole['p_pole']:.1%}; race ({out['mode']}) favourite {fav['name']} {fav['p_win']:.1%}")
 
 
 def cmd_export(args) -> None:
