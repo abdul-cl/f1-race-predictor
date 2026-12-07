@@ -29,28 +29,29 @@ export function Home() {
     <>
       {next ? <Hero o={o} race={race.data} /> : <SeasonOver o={o} season={season.data} />}
       {race.data && <Ticker race={race.data} />}
-      <Page className="space-y-20 pt-0 md:pt-0">
-        <section className="pt-16">
-          <SectionTitle
-            note={
-              <>
-                Five quick laps on whichever circuit you pick, with each car's pace set by the model's pecking order for that
-                track. For the actual odds, see the{" "}
-                <Link to="/race" className="underline underline-offset-2 hover:text-paint">race page</Link>.
-              </>
-            }
-          >
-            Race on any circuit
-          </SectionTitle>
-          <Suspense fallback={<div className="aspect-[16/9] animate-pulse rounded-xl bg-asphalt-850" />}>
-            <MiniRace defaultCircuit={next?.circuit_id} />
-          </Suspense>
-        </section>
+      <Page className="space-y-20 pt-16 md:pt-20">
         {/* once the season is over, the top of the page is the champion's */}
         {o.clinch && next && <Champion o={o} />}
         {o.last && <LastRace o={o} />}
         {season.data && <SeasonStrip season={season.data} />}
         {o.model && <TrackRecord o={o} />}
+        {/* a toy, not a prediction, so it goes last */}
+        <section>
+          <SectionTitle
+            note={
+              <>
+                Pick a circuit and watch five quick laps, with each car's pace set by the model's pecking order for that
+                track. It's just for fun: the real odds are on the{" "}
+                <Link to="/race" className="underline underline-offset-2 hover:text-paint">race page</Link>.
+              </>
+            }
+          >
+            Just for fun: five laps on any circuit
+          </SectionTitle>
+          <Suspense fallback={<div className="aspect-[16/9] animate-pulse rounded-xl bg-asphalt-850" />}>
+            <MiniRace defaultCircuit={next?.circuit_id} />
+          </Suspense>
+        </section>
       </Page>
     </>
   );
@@ -340,7 +341,7 @@ const LABEL: Record<string, string> = {
 function Champion({ o }: { o: Overview }) {
   const c = o.clinch!;
   return (
-    <section className="pt-16">
+    <section>
       <div className="panel relative overflow-hidden p-6 md:p-10">
         <div aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5" style={{ background: c.champion.team.colour }} />
         <div className="flex flex-col gap-8 md:flex-row md:items-center">
@@ -402,10 +403,40 @@ function LastRace({ o }: { o: Overview }) {
   );
 }
 
+/** The season as one ribbon: a slice per race in the winner's team colour, with a dot under it when
+ *  the model's favourite won. Hover or focus a slice for the details; click it for the race. */
 function SeasonStrip({ season }: { season: Season }) {
   const rec = season.model_record;
+  const races = season.races;
+  const ref = useRef<HTMLElement>(null);
+  const wins = new Map<string, { name: string; colour: string; wins: number }>();
+  for (const r of races) {
+    if (!r.winner) continue;
+    const t = r.winner.team;
+    const cur = wins.get(t.id) ?? { name: t.name, colour: t.colour, wins: 0 };
+    cur.wins += 1;
+    wins.set(t.id, cur);
+  }
+  const teams = [...wins.values()].sort((a, b) => b.wins - a.wins);
+
+  // the slices rise in, left to right, the first time the section scrolls into view
+  useGSAP(
+    () => {
+      if (reducedMotion()) return;
+      gsap.from("[data-slice]", {
+        scaleY: 0,
+        transformOrigin: "bottom center",
+        duration: 0.6,
+        ease: "power3.out",
+        stagger: 0.025,
+        scrollTrigger: { trigger: ref.current, start: "top 80%", once: true },
+      });
+    },
+    { scope: ref, dependencies: [races.length] },
+  );
+
   return (
-    <section>
+    <section ref={ref}>
       <SectionTitle
         note={
           rec
@@ -415,50 +446,85 @@ function SeasonStrip({ season }: { season: Season }) {
       >
         {season.season}, race by race
       </SectionTitle>
-      {/* phones: a row to swipe through; wide screens: the whole season at a glance */}
-      <div className="overflow-x-auto pb-2 xl:overflow-visible">
-        <ol className="flex min-w-max gap-3 xl:grid xl:min-w-0 xl:grid-cols-[repeat(auto-fill,minmax(12.5rem,1fr))]">
-          {season.races.map((r) => (
-            <li key={r.round}>
+
+      <ol className="mt-8 grid gap-[3px]" style={{ gridTemplateColumns: `repeat(${races.length}, minmax(0, 1fr))` }}>
+        {races.map((r, i) => {
+          const pick = r.model_pick;
+          // the card opens towards the middle of the page, so it never hangs off either edge
+          const third = (i + 0.5) / races.length;
+          const place = third < 1 / 3 ? "left-0" : third > 2 / 3 ? "right-0" : "left-1/2 -translate-x-1/2";
+          const said = r.winner
+            ? `${r.winner.name} won.${pick ? ` The model's favourite, ${pick.code} at ${pct(pick.p_win)}, ${pick.correct ? "won" : "didn't"}.` : ""}`
+            : r.status === "next" ? "Next race." : "Still to come.";
+          return (
+            <li key={r.round} className="group relative">
               <Link
                 to={r.status === "completed" ? `/race/${season.season}/${r.round}` : "/race"}
-                className={`flex h-[10.5rem] w-[12.5rem] flex-col justify-between rounded-lg border p-4 transition-colors xl:w-auto ${
-                  r.status === "next" ? "border-paint" : "border-asphalt-750 hover:border-asphalt-500"
-                } bg-asphalt-850`}
+                aria-label={`Round ${r.round}, ${r.race_name}: ${said}`}
+                className="block rounded-[3px] outline-none focus-visible:ring-2 focus-visible:ring-paint focus-visible:ring-offset-4 focus-visible:ring-offset-asphalt-900"
               >
-                <span className="flex items-baseline justify-between text-sm text-asphalt-400">
-                  <span className="tnum">Round {r.round}</span>
-                  {r.has_sprint && <span>Sprint</span>}
+                <span
+                  data-slice
+                  className={`block h-10 rounded-[3px] transition-[filter,translate] duration-150 group-hover:-translate-y-0.5 group-hover:brightness-110 md:h-14 ${
+                    r.winner ? "" : r.status === "next" ? "border-2 border-paint" : "border border-asphalt-750 bg-asphalt-850"
+                  }`}
+                  style={r.winner ? { background: r.winner.team.colour } : undefined}
+                />
+                <span className="mt-2 hidden truncate text-center text-xs font-semibold tracking-wide text-asphalt-300 xl:block">
+                  {r.winner?.code ?? " "}
                 </span>
-                <span className="text-lg font-semibold leading-tight">{shortRaceName(r.race_name)}</span>
-                {r.winner ? (
-                  <span className="space-y-1">
-                    <span className="flex items-center gap-2">
-                      <TeamStripe colour={r.winner.team.colour} className="h-5" />
-                      <span className="text-lg font-bold">{r.winner.code}</span>
-                      <span className="text-sm text-asphalt-400">won</span>
-                      {r.model_pick?.correct && (
-                        <span className="ml-auto h-2.5 w-2.5 rounded-full bg-purple" title="The model's favourite won" />
-                      )}
-                    </span>
-                    {r.model_pick && (
-                      <span className="block text-sm text-asphalt-400">
-                        Favourite: <span className="font-semibold text-paint">{r.model_pick.code}</span>{" "}
-                        <span className="tnum">{pct(r.model_pick.p_win)}</span>
-                      </span>
-                    )}
-                  </span>
-                ) : (
-                  <span className="text-base text-asphalt-400">{r.status === "next" ? "Next race" : "Upcoming"}</span>
-                )}
+                <span aria-hidden="true" className="mt-2 flex h-2 justify-center">
+                  {r.winner && pick && (
+                    <span className={`h-2 w-2 rounded-full ${pick.correct ? "bg-purple" : "border border-asphalt-500"}`} />
+                  )}
+                </span>
               </Link>
+              <div
+                aria-hidden="true"
+                className={`pointer-events-none absolute bottom-full z-20 mb-3 hidden w-64 rounded-lg md:block border border-asphalt-750 bg-asphalt-900 p-4 text-sm opacity-0 shadow-xl transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100 ${place}`}
+              >
+                <p className="text-asphalt-400">Round {r.round}{r.has_sprint ? ", with a sprint" : ""}</p>
+                <p className="text-base font-semibold">{shortRaceName(r.race_name)}</p>
+                {r.winner ? (
+                  <>
+                    <p className="mt-3 flex items-center gap-2">
+                      <TeamStripe colour={r.winner.team.colour} className="h-4" />
+                      {r.winner.name} won
+                    </p>
+                    {pick && (
+                      <p className="mt-1 text-asphalt-300">
+                        Favourite: {pick.code} at <span className="tnum">{pct(pick.p_win)}</span>. {pick.correct ? "Called it." : "Missed."}
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <p className="mt-3 text-asphalt-300">{r.status === "next" ? "Next race" : "Still to come"}</p>
+                )}
+              </div>
             </li>
+          );
+        })}
+      </ol>
+
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-x-10 gap-y-4 text-sm text-asphalt-300">
+        <p className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <span className="text-asphalt-400">Wins</span>
+          {teams.map((t) => (
+            <span key={t.name} className="flex items-center gap-2">
+              <TeamStripe colour={t.colour} className="h-4" />
+              {t.name} <span className="tnum font-semibold text-paint">{t.wins}</span>
+            </span>
           ))}
-        </ol>
+        </p>
+        <p className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <span className="flex items-center gap-2">
+            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-purple" /> Favourite won
+          </span>
+          <span className="flex items-center gap-2">
+            <span aria-hidden="true" className="h-2 w-2 rounded-full border border-asphalt-500" /> Favourite lost
+          </span>
+        </p>
       </div>
-      <p className="mt-3 flex items-center gap-2 text-sm text-asphalt-400">
-        <span className="h-2 w-2 rounded-full bg-purple" aria-hidden="true" /> The model's favourite won
-      </p>
     </section>
   );
 }
