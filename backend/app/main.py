@@ -18,7 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 
-from . import __version__, config
+from . import __version__, config, share
 from .api import router
 from .predictor import Predictor
 from .store import DataStore, parse_ts, utcnow
@@ -112,11 +112,28 @@ def build_app(store: DataStore | None = None, predictor: Predictor | None = None
         log.exception("unhandled error on %s", request.url.path)
         return JSONResponse(status_code=500, content={"detail": "Something went wrong"})
 
-    @app.get("/")
-    def root():
+    app.include_router(router)
+
+    # Link previews (see share.py). Vercel sends the link-preview fetchers of social apps here for any
+    # page of the site; people get the site itself.
+    @app.get("/api/og/{page:path}", include_in_schema=False)
+    def og_image(page: str, request: Request):
+        return share.image(request, page)
+
+    @app.get("/api", include_in_schema=False)
+    def about():
         return {"name": "Gridcast API", "version": __version__, "docs": "/docs"}
 
-    app.include_router(router)
+    @app.get("/", include_in_schema=False)
+    def home_preview(request: Request):
+        return share.page(request, "/")
+
+    @app.get("/{page:path}", include_in_schema=False)
+    def page_preview(page: str, request: Request):
+        if page.startswith("api/"):
+            return JSONResponse(status_code=404, content={"detail": "Not Found"})
+        return share.page(request, "/" + page)
+
     return app
 
 

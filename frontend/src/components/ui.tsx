@@ -45,22 +45,29 @@ export function TeamStripe({ colour, className = "h-6" }: { colour: string; clas
  * no picture it serves a transparent placeholder (no error event), and the code shows through.
  */
 export function Headshot({ driver, size = 36 }: { driver: Pick<DriverCard, "headshot" | "code" | "team" | "name">; size?: number }) {
-  const [failed, setFailed] = useState(false);
+  // remembered per photo, so a headshot that moves on to another driver starts afresh
+  const src = driver.headshot;
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const failed = !!src && failedSrc === src;
+  const loaded = !!src && loadedSrc === src && !failed;
   return (
     <span
       aria-hidden="true"
       className="relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-asphalt-750 font-bold text-asphalt-300"
       style={{ width: size, height: size, fontSize: Math.max(10, size * 0.26) }}
     >
-      {driver.code}
-      {driver.headshot && !failed && (
+      {/* the code stands in until the photo arrives; the photos are cut out, so it would show through */}
+      {!loaded && driver.code}
+      {src && !failed && (
         <img
-          src={driver.headshot}
+          src={src}
           alt=""
           width={size}
           height={size}
           loading="lazy"
-          onError={() => setFailed(true)}
+          onLoad={() => setLoadedSrc(src)}
+          onError={() => setFailedSrc(src)}
           className="absolute inset-0 h-full w-full object-cover object-top"
         />
       )}

@@ -26,6 +26,8 @@ export const router = createBrowserRouter([
       { path: "/championship/:season?", element: page(() => import("./pages/Championship"), "Championship") },
       { path: "/simulator", element: page(() => import("./pages/Simulator"), "Simulator") },
       { path: "/drivers/:season?", element: page(() => import("./pages/Drivers"), "Drivers") },
+      { path: "/driver/:driverId/:season?", element: page(() => import("./pages/DriverPage"), "DriverPage") },
+      { path: "/season/:season?", element: page(() => import("./pages/SeasonReview"), "SeasonReview") },
       { path: "/how-it-works", element: page(() => import("./pages/ModelPage"), "ModelPage") },
       { path: "*", element: page(() => import("./pages/NotFound"), "NotFound") },
     ],

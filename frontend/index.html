@@ -7,6 +7,18 @@
     <meta name="theme-color" content="#1f2125" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Gridcast: F1 race predictions</title>
+    <!-- What a shared link shows when the app fetching it isn't one the API draws a card for
+         (those get the page's own headline and circuit: backend/app/share.py) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Gridcast" />
+    <meta property="og:title" content="Gridcast: F1 race predictions" />
+    <meta property="og:description" content="Every Formula 1 race and qualifying session, predicted by a neural network that runs each one 20,000 times." />
+    <meta property="og:image" content="https://gridcastf1.vercel.app/og-default.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Gridcast: every race, 20,000 times" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://gridcastf1.vercel.app/og-default.png" />
     <script>
       // Pick the theme before anything paints: a saved choice, otherwise the device setting.
       (function () {

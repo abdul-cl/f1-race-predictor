@@ -3,13 +3,15 @@ import { useState } from "react";
 import { Link } from "react-router";
 
 import { Headline } from "../components/Headline";
+import { usePageTitle } from "../components/ShareButton";
 import { LapStory } from "../components/LapStory";
-import { LineChart, SERIES } from "../components/LineChart";
+import { LineChart } from "../components/LineChart";
 import { ErrorState, Loading, Page, ProbBar, Segmented, SectionTitle } from "../components/ui";
 import type { ModelReport, TaskReport } from "../lib/api";
 import { pct } from "../lib/format";
 import { NARROW, TOUCH, useMedia } from "../lib/media";
 import { useModelReport } from "../lib/queries";
+import { lineStyle } from "../lib/slots";
 
 type Task = "race" | "quali" | "race_pre";
 const TASKS: Array<{ value: Task; label: string }> = [
@@ -27,6 +29,7 @@ const BASELINE_NAMES: Record<string, string> = {
 const typicalChance = (logloss: number) => Math.exp(-logloss);
 
 export function ModelPage() {
+  usePageTitle("How it works");
   const report = useModelReport();
   const [task, setTask] = useState<Task>("race");
   const r = report.data;
@@ -213,7 +216,7 @@ function SeasonChart({ t }: { t: TaskReport }) {
   ].map((s, i) => ({
     id: s.id,
     label: s.label,
-    colour: SERIES[i],
+    ...lineStyle(i),
     points: seasons.filter((y) => s.data[y]).map((y) => ({ x: y, y: typicalChance(s.data[y].winner_logloss) })),
   }));
   return (

@@ -306,6 +306,15 @@ def simulate(body: SimRequest, request: Request):
 def drivers(season: int, request: Request):
     """Season stats for every driver + the model's current power ranking."""
     store, pred = _ctx(request)
+    rows, teams = _season_rows(store, pred, season)
+    power = None
+    if pred.ready:
+        power = _power_ranking(store, pred, season, list(teams.items()))
+    return {"season": season, "drivers": rows, "power_ranking": power}
+
+
+def _season_rows(store, pred, season: int):
+    """Every driver's season in numbers, most points first (and who they drove for last)."""
     res = store.results[store.results["season"] == season]
     if res.empty:
         raise HTTPException(404, f"No results for {season}")
@@ -337,10 +346,74 @@ def drivers(season: int, request: Request):
                      "form": [{"round": int(r.round), "pos": int(r.position_order) if r.classified else None,
                                "grid": int(r.grid) if pd.notna(r.grid) else None} for r in dr.itertuples()]})
     rows.sort(key=lambda r: -r["points"])
-    power = None
-    if pred.ready:
-        power = _power_ranking(store, pred, season, list(teams.items()))
-    return {"season": season, "drivers": rows, "power_ranking": power}
+    return rows, teams
+
+
+@router.get("/driver/{season}/{driver_id}")
+def driver_season(season: int, driver_id: str, request: Request):
+    """One driver's season: their numbers, what the model expected of them before every race next to
+    what happened, the head-to-head with their teammate, and their best and worst circuits."""
+    store, pred = _ctx(request)
+    key = ("driver", store.version, season, driver_id)
+    hit = pred.cache.get(key)
+    if hit:
+        return hit
+    res = store.results[store.results["season"] == season]
+    mine = res[res["driver_id"] == driver_id].sort_values("round")
+    if mine.empty:
+        raise HTTPException(404, f"No {season} races for {driver_id}")
+    table, _ = _season_rows(store, pred, season)
+    row = next(r for r in table if r["driver_id"] == driver_id)
+    position = next(i for i, r in enumerate(table, 1) if r["driver_id"] == driver_id)
+
+    races = store.season_races(season)
+    names = dict(zip(races["round"].astype(int), races["race_name"]))
+    rounds = []
+    for r in mine.itertuples():
+        rnd = int(r.round)
+        rec, _ = pred.pre_race_record("race", season, rnd)
+        model = None
+        if rec and driver_id in rec["drivers"]:
+            i = rec["drivers"].index(driver_id)
+            model = {"p_win": rec["p_win"][i], "p_podium": rec["p_podium"][i], "exp_pos": rec["exp_pos"][i]}
+        rounds.append({"round": rnd, "race_name": names.get(rnd), "grid": int(r.grid) if pd.notna(r.grid) and r.grid > 0 else None,
+                       "pos": int(r.position_order) if r.classified else None, "status": r.status,
+                       "points": float(r.points), "model": model})
+
+    # the teammate: whoever shared the car most often. Races count when both were classified.
+    h2h: dict[str, dict] = {}
+    for r in mine.itertuples():
+        for t in res[(res["round"] == r.round) & (res["constructor_id"] == r.constructor_id) & (res["driver_id"] != driver_id)].itertuples():
+            e = h2h.setdefault(t.driver_id, {"rounds": 0, "races": [0, 0], "quali": [0, 0]})
+            e["rounds"] += 1
+            if r.classified and t.classified:
+                e["races"][0 if r.position_order < t.position_order else 1] += 1
+    q = store.qualifying[store.qualifying["season"] == season]
+    for r in q[q["driver_id"] == driver_id].itertuples():
+        for t in q[(q["round"] == r.round) & (q["constructor_id"] == r.constructor_id) & (q["driver_id"] != driver_id)].itertuples():
+            if t.driver_id in h2h and pd.notna(r.position) and pd.notna(t.position):
+                h2h[t.driver_id]["quali"][0 if r.position < t.position else 1] += 1
+    teammate = None
+    if h2h:
+        mate = max(h2h, key=lambda k: h2h[k]["rounds"])
+        card = pred.driver_cards(season, [(mate, _team(store, season, mate))])[0]
+        mate_pts = next((r["points"] for r in table if r["driver_id"] == mate), 0.0)
+        teammate = {**card, **h2h[mate], "points": [row["points"], mate_pts]}  # the season's totals, sprints included
+
+    # circuits: average finish wherever they've finished at least twice, every season in the data
+    done = store.results[(store.results["driver_id"] == driver_id) & store.results["classified"]]
+    done = done.merge(store.races[["season", "round", "circuit_id", "circuit_name"]], on=["season", "round"])
+    by = done.groupby(["circuit_id", "circuit_name"])["position_order"].agg(["mean", "count", "min"]).reset_index()
+    by = by[by["count"] >= 2].sort_values(["mean", "min"])
+    spots = [{"circuit_id": c.circuit_id, "name": c.circuit_name, "avg": round(float(c["mean"]), 1), "finishes": int(c["count"]),
+              "best": int(c["min"])} for _, c in by.iterrows()]
+    k = min(3, len(spots) // 2)
+    seasons = sorted(int(x) for x in store.results[store.results["driver_id"] == driver_id]["season"].unique())
+    return pred.cache.put(key, {
+        "season": season, "driver": row, "position": position, "rounds": rounds, "teammate": teammate,
+        "circuits": {"best": spots[:k], "worst": spots[::-1][:k], "since": int(done["season"].min()) if not done.empty else season},
+        "seasons": seasons,
+    })
 
 
 def _power_ranking(store, pred, season: int, entrants: list[tuple[str, str]]):
@@ -363,6 +436,17 @@ def _power_ranking(store, pred, season: int, entrants: list[tuple[str, str]]):
                    "exp_pos": float(summ["exp_pos"][i])} for i, (d, _) in enumerate(lineup)],
                  key=lambda r: r["exp_pos"])
     return pred.cache.put(key, out)
+
+
+@router.get("/season-story/{season}")
+def season_story(season: int):
+    """The season replayed: the title odds after every round (saved by: python -m app.cli story)."""
+    from . import story
+
+    s = story.load(season)
+    if not s:
+        raise HTTPException(404, f"No replay of {season} yet")
+    return s
 
 
 # ----------------------------------------------------------------- model
@@ -416,10 +500,24 @@ def overview(request: Request):
                          "constructors": cl.get("constructors")}
         if cl.get("constructors"):
             out["clinch"]["constructors"]["winner_name"] = store.constructor_names().get(cl["constructors"]["winner"])
+    if not nxt:
+        out["opener"] = _opener(store, season)
     rec = pred.metrics.get("tasks", {}).get("race", {})
     out["model"] = {"overall": rec.get("overall"), "baselines": {k: v.get("overall") for k, v in rec.get("baselines", {}).items()},
                     "live_model": rec.get("live_model")} if rec else None
     return out
+
+
+def _opener(store, season: int) -> dict | None:
+    """Next season's first race, for the homepage countdown: from its calendar once that's in the
+    data, until then as announced (config.ANNOUNCED_OPENERS)."""
+    rows = store.races[store.races["season"] == season + 1]
+    if not rows.empty:
+        r = rows.sort_values("round").iloc[0]
+        return {"season": season + 1, "race_name": r["race_name"], "circuit_id": r["circuit_id"], "date": r["date"],
+                "race_start": r["race_start"] if isinstance(r["race_start"], str) else None, "announced": False}
+    known = config.ANNOUNCED_OPENERS.get(season + 1)
+    return {"season": season + 1, **known, "announced": True} if known else None
 
 
 def _team(store, season, driver_id):

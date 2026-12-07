@@ -2,12 +2,14 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 
 import { Headline } from "../components/Headline";
-import { LineChart, SERIES } from "../components/LineChart";
+import { usePageTitle } from "../components/ShareButton";
+import { LineChart } from "../components/LineChart";
 import { SimField } from "../components/SimField";
 import { DriverTag, ErrorState, Loading, Page, ProbBar, Segmented, SectionTitle, Select, TeamStripe } from "../components/ui";
 import type { SimOptions, SimRequest, SimResult } from "../lib/api";
 import { argmax, pct, points, shortRaceName } from "../lib/format";
 import { useSeasons, useSimOptions, useSimulate } from "../lib/queries";
+import { keepSlots, SERIES } from "../lib/slots";
 import { inHundred } from "../lib/story";
 
 const SIMS = [
@@ -15,6 +17,9 @@ const SIMS = [
   { value: 10000, label: "10,000" },
   { value: 20000, label: "20,000" },
 ];
+// lines on the title-fight chart: the top three, one per line colour. Dashes already mean "simulated"
+// here, so the dashed fourth-to-sixth lines other charts use (LineChart's slots) aren't available
+const LINES = SERIES.length;
 const CHAOS = [
   { value: 1, label: "Normal" },
   { value: 1.4, label: "Unpredictable" },
@@ -22,11 +27,18 @@ const CHAOS = [
 ];
 
 export function Simulator() {
+  usePageTitle("Season simulator");
   const [params, setParams] = useSearchParams();
   const seasons = useSeasons();
   const season = Number(params.get("season")) || seasons.data?.current;
   const options = useSimOptions(season);
   const sim = useSimulate();
+  // every run starts out empty, so hold on to the last answer: it stays on screen, dimmed, while the
+  // next one is worked out, rather than the page collapsing to a spinner and jumping
+  const [last, setLast] = useState<SimResult | null>(null);
+  useEffect(() => {
+    if (sim.data) setLast(sim.data);
+  }, [sim.data]);
 
   const [fromRound, setFromRound] = useState<number | null>(null);
   const [system, setSystem] = useState("actual");
@@ -63,7 +75,9 @@ export function Simulator() {
 
   if (!season) return <Page>{seasons.error ? <ErrorState error={seasons.error} /> : <Loading />}</Page>;
   const o = options.data;
-  const told = sim.data && o ? tellSim(sim.data, o) : null;
+  // a different season's answer doesn't carry over: that one waits for its own first run
+  const result = sim.data ?? (last?.season === season ? last : null);
+  const told = result && o ? tellSim(result, o) : null;
 
   return (
     <Page>
@@ -102,9 +116,9 @@ export function Simulator() {
             onRun={() => body && sim.mutate(body)}
           />
           {sim.error && <ErrorState error={sim.error} />}
-          {sim.data ? (
-            <div className={sim.isPending ? "opacity-60 transition-opacity" : "transition-opacity"}>
-              <Results r={sim.data} o={o} />
+          {result ? (
+            <div className={sim.isPending ? "opacity-60 transition-opacity" : "transition-opacity"} aria-busy={sim.isPending}>
+              <Results r={result} o={o} />
             </div>
           ) : (
             sim.isPending && <Loading label={`Simulating ${nSims.toLocaleString()} seasons`} />
@@ -255,11 +269,20 @@ function Results({ r, o }: { r: SimResult; o: SimOptions }) {
   const actual = r.actual;
   const bestT = argmax(r.constructors.map((t) => t.p_title));
   const raceNames = Object.fromEntries(o.rounds.map((x) => [x.round, shortRaceName(x.race_name)]));
-  const top = r.drivers.slice(0, 5);
-  const series = top.map((d, i) => ({
+  const top = r.drivers.slice(0, LINES);
+  // each driver keeps their colour from run to run, whatever order the new run puts them in; worked
+  // out as each new run arrives (React's "adjust state when a prop changes"), so no frame shows old colours
+  const ids = top.map((d) => d.driver_id);
+  const [slots, setSlots] = useState(() => keepSlots(null, ids, LINES));
+  const [slotsFor, setSlotsFor] = useState(r);
+  if (slotsFor !== r) {
+    setSlotsFor(r);
+    setSlots(keepSlots(slots, ids, LINES));
+  }
+  const series = top.map((d) => ({
     id: d.driver_id,
     label: d.code,
-    colour: SERIES[i],
+    colour: SERIES[slots.slot[d.driver_id]],
     points: r.progression.real[d.driver_id]?.map((p) => ({ x: p.round, y: p.points })) ?? [],
     projected: r.progression.simulated[d.driver_id]?.map((p) => ({ x: p.round, y: p.p50, lo: p.p10, hi: p.p90 })) ?? [],
   }));

@@ -2,6 +2,7 @@ import { lazy, type ReactNode, Suspense, useEffect, useLayoutEffect, useMemo, us
 import { Link } from "react-router";
 
 import { Headline } from "../components/Headline";
+import { usePageTitle } from "../components/ShareButton";
 import { NightTrack } from "../components/NightTrack";
 import { SimField } from "../components/SimField";
 import { StartingGrid, type Slot } from "../components/StartingGrid";
@@ -18,6 +19,7 @@ import { raceStory } from "../lib/story";
 const MiniRace = lazy(() => import("../components/race/MiniRace").then((m) => ({ default: m.MiniRace })));
 
 export function Home() {
+  usePageTitle(null); // the site's own title
   const overview = useOverview();
   const next = overview.data?.next;
   const race = useRace(next?.season, next?.round);
@@ -31,6 +33,7 @@ export function Home() {
   return (
     <>
       {next ? <Hero o={o} race={race.data} /> : <SeasonOver o={o} season={season.data} />}
+      <Countdown o={o} />
       <Page className="space-y-20 pt-16 md:pt-20">
         {/* once the season is over, the top of the page is the champion's */}
         {o.clinch && next && <Champion o={o} />}
@@ -153,6 +156,64 @@ function Hero({ o, race }: { o: Overview; race?: RacePrediction }) {
   );
 }
 
+/**
+ * How long until the lights go out: in race week the race itself, between seasons the next season's
+ * opener (from its calendar, or as announced until that's out). A band of its own under the top of
+ * the page, ticking like a timing screen; when the moment's passed, it's gone.
+ */
+function Countdown({ o }: { o: Overview }) {
+  const target = o.next
+    ? { when: o.next.sessions?.race_start ?? o.next.date, lead: `Lights out at the ${shortRaceName(o.next.race_name)} in`, race: o.next.race_name, announced: false, year: false }
+    : o.opener
+      ? { when: o.opener.race_start ?? o.opener.date, lead: `Lights out for ${o.opener.season} in`, race: o.opener.race_name, announced: o.opener.announced, year: true }
+      : null;
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, []);
+  const at = target?.when ? new Date(target.when.length === 10 ? `${target.when}T12:00:00Z` : target.when).getTime() : NaN;
+  if (!target || !(at > now)) return null;
+  const s = Math.floor((at - now) / 1000);
+  const days = Math.floor(s / 86400);
+  const units: Array<[number, string]> = [
+    [days, days === 1 ? "day" : "days"],
+    [Math.floor(s / 3600) % 24, "hrs"],
+    [Math.floor(s / 60) % 60, "min"],
+    [s % 60, "sec"],
+  ];
+  const when = new Date(at).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", ...(target.year ? { year: "numeric" } : {}) });
+  return (
+    <section aria-label="Countdown to the next race" className="border-b border-asphalt-750 bg-asphalt-950/40">
+      <div className="wrap flex flex-col gap-3 py-6 md:flex-row md:items-center md:gap-10 md:py-7">
+        <p className="flex items-center gap-2.5 text-asphalt-300 md:w-64 md:shrink-0">
+          <span className="relative flex h-2 w-2" aria-hidden="true">
+            <span className="absolute inline-flex h-full w-full rounded-full bg-kerb opacity-60 motion-safe:animate-ping" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-kerb" />
+          </span>
+          {target.lead}
+        </p>
+        {/* the clock: each number rolls in as it changes, like a timing screen */}
+        <p className="flex items-baseline gap-4 sm:gap-7" aria-hidden="true">
+          {units.map(([v, label], i) => (
+            <span key={label} className="flex items-baseline gap-1.5">
+              <span key={v} className="tick-in tnum display text-3xl sm:text-4xl">{i === 0 ? v : String(v).padStart(2, "0")}</span>
+              <span className="text-sm text-asphalt-400">{label}</span>
+            </span>
+          ))}
+        </p>
+        <p className="sr-only">
+          {days} {days === 1 ? "day" : "days"} to the {target.race}.
+        </p>
+        <p className="text-asphalt-300 md:ml-auto md:text-right">
+          {target.race}, {when}
+          {target.announced && <span className="block text-sm text-asphalt-500">Date as announced. Times follow with the calendar.</span>}
+        </p>
+      </div>
+    </section>
+  );
+}
+
 /** After the last race, until the next calendar is out: the champion, the season in numbers, and
  *  the final standings parked on the grid (the champion on pole). */
 function SeasonOver({ o, season }: { o: Overview; season?: Season }) {
@@ -236,7 +297,8 @@ function SeasonOver({ o, season }: { o: Overview; season?: Season }) {
           </p>
 
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link to="/simulator" className="btn btn-primary">Replay a season</Link>
+            <Link to={`/season/${o.season}`} className="btn btn-primary">How sure was the model?</Link>
+            <Link to="/simulator" className="btn btn-ghost">Replay a season</Link>
             <Link to="/grid-lab" className="btn btn-ghost">Set your own grid</Link>
           </div>
         </div>

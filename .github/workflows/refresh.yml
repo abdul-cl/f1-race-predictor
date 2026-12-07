@@ -47,6 +47,10 @@ jobs:
         working-directory: backend
         run: python -m app.cli predict-next
 
+      - name: Replay the season round by round for the season review (only after a new race)
+        working-directory: backend
+        run: python -m app.cli story --if-stale
+
       - name: Commit what changed
         run: |
           changed=true
