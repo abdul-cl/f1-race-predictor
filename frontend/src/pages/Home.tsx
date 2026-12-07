@@ -62,7 +62,8 @@ function Opener({ circuitId, drivers, kicker, headline, caption, children }: {
   circuitId?: string | null; drivers?: RaceDriver[]; kicker: ReactNode; headline: string; caption: string; children?: ReactNode;
 }) {
   return (
-    <div className="relative isolate overflow-hidden border-b border-asphalt-750">
+    // data-intro-land: the first-visit intro flies its circuit into this one (see Intro)
+    <div data-intro-land className="relative isolate overflow-hidden border-b border-asphalt-750">
       <NightTrack circuitId={circuitId} drivers={drivers} className="absolute inset-y-[-12%] right-[-18%] -z-10 w-[110%] md:right-[-6%] md:w-[78%]" />
       {/* so the words stay readable, the left and the bottom fall away into the night */}
       <div

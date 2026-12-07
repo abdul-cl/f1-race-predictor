@@ -111,6 +111,8 @@ export function NightTrack({ circuitId, drivers, className = "" }: { circuitId?:
       scale = Math.min((w * 0.9) / track.width, (h * 0.9) / track.height);
       ox = (w - track.width * scale) / 2;
       oy = (h - track.height * scale) / 2;
+      // the first-visit intro lands its lights on this track, so it reads how the circuit fits the canvas
+      box.dataset.fit = `${w} ${h} ${scale} ${ox} ${oy}`;
       drawTrack();
       lctx.clearRect(0, 0, w, h);
       cars.forEach((c) => (c.seen = false));
@@ -166,8 +168,13 @@ export function NightTrack({ circuitId, drivers, className = "" }: { circuitId?:
       step(dt);
       raf = requestAnimationFrame(loop);
     };
+    // while the first-visit intro plays over the page this can't be seen, so it waits; it starts as the
+    // intro begins to land, and has built up its exposure by the time it fades in under the intro's lights
+    const covered = () => document.documentElement.dataset.intro === "playing";
+    const uncovered = () => play();
+    window.addEventListener("gc:intro-done", uncovered);
     const play = () => {
-      if (!raf && visible && !document.hidden) {
+      if (!raf && visible && !document.hidden && !covered()) {
         last = 0;
         raf = requestAnimationFrame(loop);
       }
@@ -190,12 +197,13 @@ export function NightTrack({ circuitId, drivers, className = "" }: { circuitId?:
       io.disconnect();
       ro.disconnect();
       document.removeEventListener("visibilitychange", onVis);
+      window.removeEventListener("gc:intro-done", uncovered);
     };
   }, [geo, track, runners]);
 
   return (
     <div aria-hidden="true" className={`pointer-events-none ${className}`}>
-      <div ref={boxRef} className="camera-drift absolute inset-0 origin-[50%_55%]">
+      <div ref={boxRef} data-circuit={circuitId ?? undefined} className="camera-drift absolute inset-0 origin-[50%_55%]">
         <canvas ref={baseRef} className="absolute inset-0 h-full w-full" />
         <canvas ref={lightRef} className="absolute inset-0 h-full w-full" />
       </div>
