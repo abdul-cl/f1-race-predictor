@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation } from "react-router";
 
 import { ScrollTrigger, scrollToTop, startLenis } from "../lib/motion";
 import { useOverview } from "../lib/queries";
+import { Intro } from "./Intro";
 import { NextSession } from "./NextSession";
 import { ThemeToggle } from "./ThemeToggle";
 import { Wordmark } from "./Wordmark";
@@ -21,19 +22,33 @@ export function Layout() {
   const [open, setOpen] = useState(false);
   const location = useLocation();
   const streak = useRef<HTMLDivElement>(null);
-  const firstPage = useRef(true);
+  const shownPath = useRef(location.pathname);
   useEffect(() => {
     startLenis();
+    // Pages fill in as their data arrives. Whenever the page's height changes, let scroll-driven
+    // animations re-measure, so a pinned section starts holding still exactly where it now sits.
+    const main = document.getElementById("main");
+    if (!main || !("ResizeObserver" in window)) return;
+    let t = 0;
+    const ro = new ResizeObserver(() => {
+      window.clearTimeout(t);
+      t = window.setTimeout(() => ScrollTrigger.refresh(), 200);
+    });
+    ro.observe(main);
+    return () => {
+      ro.disconnect();
+      window.clearTimeout(t);
+    };
   }, []);
   useEffect(() => {
     setOpen(false);
     scrollToTop();
     // new page, new layout: let scroll-driven animations re-measure once it has rendered
     const id = window.setTimeout(() => ScrollTrigger.refresh(), 300);
-    // A streak of light crosses the screen and the new page comes up behind it (not on the first page).
-    // CSS animations, so they stay smooth while the new page is still busy rendering.
-    if (firstPage.current) firstPage.current = false;
-    else {
+    // A streak of light crosses the screen and the new page comes up behind it (only when the page
+    // really changed). CSS animations, so they stay smooth while the new page is still busy rendering.
+    if (shownPath.current !== location.pathname) {
+      shownPath.current = location.pathname;
       for (const [el, cls] of [[streak.current, "run"], [document.getElementById("main"), "page-in"]] as const) {
         if (!el) continue;
         el.classList.remove(cls);
@@ -46,6 +61,7 @@ export function Layout() {
 
   return (
     <div className="flex min-h-dvh flex-col">
+      <Intro />
       <div ref={streak} aria-hidden="true" className="streak pointer-events-none fixed inset-y-0 left-0 z-[60] w-[42vw]" />
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 btn btn-primary">
         Skip to content

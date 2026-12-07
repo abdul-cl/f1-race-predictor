@@ -68,7 +68,7 @@ export function LapStory() {
             gsap.set(trail, { drawSVG: `0% ${(state.p * 100).toFixed(2)}%` });
             setActive(Math.min(3, Math.floor(state.p * 4)));
           },
-          scrollTrigger: { trigger: sectionRef.current, start: "top top+=80", end: "+=2200", scrub: 0.7, pin: true },
+          scrollTrigger: { trigger: sectionRef.current, start: "top top+=80", end: "+=2200", scrub: 0.7, pin: true, invalidateOnRefresh: true },
         });
       });
       mm.add(STILL, () => {
@@ -110,16 +110,15 @@ export function LapStory() {
         <ol className="space-y-5">
         {STEPS.map((s, i) => {
           const open = active === -1 || active === i;
-          const look = open ? "opacity-100" : i < active ? "opacity-60" : "translate-x-1 opacity-35";
+          // every step keeps its height while the section is pinned (a section that grows and shrinks
+          // under the scroll makes the pin jump); the step the car has reached is the bright one
+          const look = open ? "opacity-100" : i < active ? "opacity-45" : "translate-x-1 opacity-25";
           return (
             <li key={s.title} className={`grid grid-cols-[2.5rem_1fr] gap-3 transition-[opacity,transform] duration-500 ease-flag ${look}`}>
               <span className={`display text-3xl ${lit(i) ? "text-purple" : "text-asphalt-500"}`}>{i + 1}</span>
               <div>
                 <h3 className="text-xl font-bold" style={{ fontStretch: "112%" }}>{s.title}</h3>
-                {/* while the lap plays, only the step the car has reached is spelled out */}
-                <div className={`grid transition-[grid-template-rows] duration-500 ease-flag ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
-                  <p className="overflow-hidden pt-1.5 text-[1.0625rem] leading-relaxed text-asphalt-300">{s.body}</p>
-                </div>
+                <p className="pt-1.5 text-[1.0625rem] leading-relaxed text-asphalt-300">{s.body}</p>
               </div>
             </li>
           );

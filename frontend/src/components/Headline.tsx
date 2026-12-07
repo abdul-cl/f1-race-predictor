@@ -18,8 +18,8 @@ export function Headline({ children, as: Tag = "h1", className = "" }: { childre
       const split = SplitText.create(ref.current, {
         type: "words",
         autoSplit: true,
-        onSplit: (self) =>
-          gsap.from(self.words, {
+        onSplit: (self) => {
+          const tween = gsap.from(self.words, {
             yPercent: 70,
             xPercent: -8,
             skewX: -18,
@@ -27,7 +27,14 @@ export function Headline({ children, as: Tag = "h1", className = "" }: { childre
             duration: 0.85,
             ease: "power4.out",
             stagger: 0.05,
-          }),
+          });
+          // while the first-visit intro plays over the page, hold the words back until it clears
+          if (document.documentElement.dataset.intro === "playing") {
+            tween.pause(0);
+            window.addEventListener("gc:intro-done", () => tween.play(0), { once: true });
+          }
+          return tween;
+        },
       });
       return () => split.revert();
     },
