@@ -403,6 +403,15 @@ function SeasonStrip({ season }: { season: Season }) {
   useLayoutEffect(() => {
     if (touch) show(selRef.current, false);
   }, [touch]);
+  // the light laps the middle card's circuit once the cards are on screen, and again for each new card
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const row = deck.current;
+    if (!touch || !row || reducedMotion()) return;
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && setSeen(true), { threshold: 0.6 });
+    io.observe(row);
+    return () => io.disconnect();
+  }, [touch]);
   // swiping the cards: whichever card is nearest the middle is the race the ribbon marks
   const settle = useRef(0);
   const onSwipe = () => {
@@ -546,7 +555,7 @@ function SeasonStrip({ season }: { season: Season }) {
       {touch && (
         <ol ref={deck} onScroll={onSwipe} aria-label={`The ${season.season} races`} className="deck mt-7 flex snap-x snap-mandatory gap-3 overflow-x-auto py-1">
           {races.map((r, i) => (
-            <RaceCard key={r.round} race={r} season={season.season} on={i === sel} shape={shapes[r.circuit_id]} />
+            <RaceCard key={r.round} race={r} season={season.season} on={i === sel} lap={seen && i === sel} shape={shapes[r.circuit_id]} />
           ))}
         </ol>
       )}
@@ -581,7 +590,7 @@ interface Shape {
 }
 
 /** One race, on a phone: where and when, who won it in their team's colours, and whether the model saw it coming. */
-function RaceCard({ race: r, season, on, shape }: { race: ScheduleRace; season: number; on: boolean; shape?: Shape }) {
+function RaceCard({ race: r, season, on, lap, shape }: { race: ScheduleRace; season: number; on: boolean; lap: boolean; shape?: Shape }) {
   const pick = r.model_pick;
   const colour = r.winner?.team.colour;
   const later = r.status === "upcoming";
@@ -589,16 +598,22 @@ function RaceCard({ race: r, season, on, shape }: { race: ScheduleRace; season: 
     <>
       <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1" style={{ background: colour ?? "var(--color-asphalt-750)" }} />
       {shape && (
-        <svg aria-hidden="true" viewBox={`0 0 ${shape.w} ${shape.h}`} className="absolute right-4 top-6 h-20 w-28">
-          <path
-            d={shape.d}
-            fill="none"
-            stroke={colour ?? "var(--color-asphalt-500)"}
-            strokeWidth={2.5}
-            strokeLinejoin="round"
-            vectorEffect="non-scaling-stroke"
-            style={colour ? { filter: `drop-shadow(0 0 5px ${colour})` } : undefined}
-          />
+        <svg
+          aria-hidden="true"
+          viewBox={`0 0 ${shape.w} ${shape.h}`}
+          className="absolute right-4 top-6 h-20 w-28"
+          style={colour ? { filter: `drop-shadow(0 0 5px ${colour})` } : undefined}
+        >
+          <path d={shape.d} fill="none" stroke={colour ?? "var(--color-asphalt-500)"} strokeWidth={2.5} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+        </svg>
+      )}
+      {shape && lap && (
+        // the card's race, run again: a light does one lap of the circuit as the card comes to the middle
+        <svg aria-hidden="true" viewBox={`0 0 ${shape.w} ${shape.h}`} className="pointer-events-none absolute right-4 top-6 h-20 w-28" style={{ filter: "drop-shadow(0 0 4px #ffffff)" }}>
+          <circle r={shape.w * 0.024} fill="#ffffff" opacity={0}>
+            <animateMotion dur="1.7s" fill="freeze" path={shape.d} calcMode="paced" />
+            <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.06;0.84;1" dur="1.7s" fill="freeze" />
+          </circle>
         </svg>
       )}
       <p className="text-sm text-asphalt-400">Round {r.round}</p>

@@ -1,7 +1,8 @@
-import { useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import type { DriverCard } from "../lib/api";
 import { ApiError } from "../lib/api";
+import { tick } from "../lib/media";
 
 // ------------------------------------------------------------- page shell
 
@@ -136,6 +137,10 @@ export function ProbBar({ value, best = false, max = 1, className = "" }: { valu
 
 // --------------------------------------------------------------- controls
 
+/**
+ * A row of options, one chosen. The chosen one's highlight slides across to the next choice, like the
+ * selector on a steering wheel, and a phone gives a tick under the thumb.
+ */
 export function Segmented<T extends string | number>({
   label,
   value,
@@ -147,8 +152,29 @@ export function Segmented<T extends string | number>({
   options: Array<{ value: T; label: string }>;
   onChange: (v: T) => void;
 }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [pill, setPill] = useState<{ x: number; w: number } | null>(null);
+  useLayoutEffect(() => {
+    const box = ref.current;
+    if (!box) return;
+    const measure = () => {
+      const on = box.querySelector<HTMLElement>('[aria-checked="true"]');
+      setPill(on ? { x: on.offsetLeft, w: on.offsetWidth } : null);
+    };
+    measure();
+    const ro = new ResizeObserver(measure); // the type settles once the fonts load
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [value, options.length]);
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-md border border-asphalt-700 bg-asphalt-850 p-0.5">
+    <div ref={ref} role="radiogroup" aria-label={label} className="relative inline-flex rounded-md border border-asphalt-700 bg-asphalt-850 p-0.5">
+      {pill && (
+        <span
+          aria-hidden="true"
+          className="absolute inset-y-0.5 left-0 rounded-[5px] bg-paint transition-[translate,width] duration-300 ease-flag"
+          style={{ width: pill.w, translate: `${pill.x}px 0` }}
+        />
+      )}
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -157,9 +183,13 @@ export function Segmented<T extends string | number>({
             type="button"
             role="radio"
             aria-checked={active}
-            onClick={() => onChange(o.value)}
-            className={`rounded-[5px] px-3 py-1.5 text-sm font-medium transition-colors ${
-              active ? "bg-paint text-asphalt-900" : "text-asphalt-300 hover:text-paint"
+            onClick={() => {
+              if (active) return;
+              tick();
+              onChange(o.value);
+            }}
+            className={`relative rounded-[5px] px-3 py-1.5 text-sm font-medium transition-colors duration-300 ${
+              active ? `text-asphalt-900 ${pill ? "" : "bg-paint"}` : "text-asphalt-300 hover:text-paint"
             }`}
           >
             {o.label}

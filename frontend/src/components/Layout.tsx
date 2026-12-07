@@ -7,6 +7,7 @@ import { Intro } from "./Intro";
 import { NextSession } from "./NextSession";
 import { ThemeToggle } from "./ThemeToggle";
 import { Wordmark } from "./Wordmark";
+import { tick } from "../lib/media";
 
 const LINKS = [
   { to: "/race", label: "Race", note: "Who wins, and everyone's odds" },
@@ -81,6 +82,7 @@ export function Layout() {
         Skip to content
       </a>
       <header className="intro-page sticky top-0 z-40 border-b border-asphalt-750 bg-asphalt-900/90 backdrop-blur">
+        <LapProgress path={location.pathname} />
         <div className="wrap flex h-16 items-center gap-6">
           <NavLink to="/" aria-label="Gridcast home" className="shrink-0">
             <Wordmark />
@@ -110,7 +112,10 @@ export function Layout() {
               className="rounded-md p-2 text-asphalt-300 hover:text-paint lg:hidden"
               aria-expanded={open}
               aria-controls="mobile-nav"
-              onClick={() => setOpen((o) => !o)}
+              onClick={() => {
+                tick();
+                setOpen((o) => !o);
+              }}
             >
               <span className="sr-only">{open ? "Close menu" : "Open menu"}</span>
               <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
@@ -193,5 +198,48 @@ function Footer() {
         </div>
       </div>
     </footer>
+  );
+}
+
+/**
+ * How far down the page you are, as a lap in three timing sectors along the bottom edge of the header:
+ * each sector fills as you read and turns purple once it's done, with a flash, like a sector time on a
+ * timing screen. It only moves when you scroll.
+ */
+function LapProgress({ path }: { path: string }) {
+  const fills = useRef<Array<HTMLSpanElement | null>>([]);
+  useEffect(() => {
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const p = max > 80 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      fills.current.forEach((el, i) => {
+        if (!el) return;
+        const f = Math.min(1, Math.max(0, p * 3 - i));
+        el.style.transform = `scaleX(${f})`;
+        if ((el.dataset.done === "1") !== (f >= 0.999)) el.dataset.done = f >= 0.999 ? "1" : "";
+      });
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [path]);
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 -bottom-px flex h-[2px] gap-[3px]">
+      {[0, 1, 2].map((i) => (
+        <span key={i} className="relative flex-1">
+          <span ref={(el) => { fills.current[i] = el; }} className="lap-fill absolute inset-0 origin-left" />
+        </span>
+      ))}
+    </div>
   );
 }

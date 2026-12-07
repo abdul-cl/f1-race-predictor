@@ -188,7 +188,11 @@
     padding: 0.625rem 1.125rem;
     font-weight: 650;
     font-size: 0.9375rem;
-    transition: background-color 150ms, color 150ms, border-color 150ms;
+    transition: background-color 150ms, color 150ms, border-color 150ms, scale 120ms var(--ease-flag);
+  }
+  /* a button gives a little under a press, like a switch on the steering wheel */
+  .btn:active {
+    scale: 0.96;
   }
   .btn-primary {
     background: var(--color-paint);
@@ -356,6 +360,43 @@
   transform: translateY(0.6rem);
   transition: opacity 450ms var(--ease-flag), transform 450ms var(--ease-flag);
   text-shadow: 0 0 2rem color-mix(in srgb, var(--color-purple) 45%, transparent);
+}
+
+/* a sector completed in the lap story: a ring goes out from its marker as the car crosses it */
+.sector-ping {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sector-ping 900ms ease-out forwards;
+  pointer-events: none;
+}
+@keyframes sector-ping {
+  from {
+    transform: scale(1);
+    opacity: 0.95;
+  }
+  to {
+    transform: scale(2.8);
+    opacity: 0;
+  }
+}
+
+/* reading progress along the header, in three timing sectors: a sector fills as you read, then turns
+   purple with a flash once it's done */
+.lap-fill {
+  transform: scaleX(0);
+  background: color-mix(in srgb, var(--color-paint) 45%, transparent);
+  transition: background-color 300ms;
+}
+.lap-fill[data-done="1"] {
+  background: var(--color-purple);
+  box-shadow: 0 0 10px var(--color-purple);
+  animation: sector-flash 700ms ease-out;
+}
+@keyframes sector-flash {
+  from {
+    filter: brightness(2.4);
+    box-shadow: 0 0 22px var(--color-purple);
+  }
 }
 
 /* the phone menu: the sheet fades up and the pages come out one after another, leaning into the turn,

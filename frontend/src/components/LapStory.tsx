@@ -13,6 +13,7 @@ const LAP = "(min-width: 1024px) and (prefers-reduced-motion: no-preference)";
 const PHONE = "(max-width: 1023px) and (prefers-reduced-motion: no-preference)";
 const STILL = "(prefers-reduced-motion: reduce)";
 const READING_LINE = 0.72; // how far down a phone screen the eye is when reading a step
+const MARKS = [0.02, 0.27, 0.52, 0.77]; // where on the lap each step's marker sits
 const STEPS = [
   {
     title: "Every driver, described",
@@ -43,11 +44,13 @@ export function LapStory() {
   const sectionRef = useRef<HTMLElement>(null);
   const carRef = useRef<SVGGElement>(null);
   const trailRef = useRef<SVGPathElement>(null);
-  const [active, setActive] = useState(() => (typeof window !== "undefined" && window.matchMedia?.(STILL).matches ? -1 : 0));
+  const still = typeof window !== "undefined" && !!window.matchMedia?.(STILL).matches;
+  // the step being told (-1: the still version, every step at once) and how many markers the car has passed
+  const [active, setActive] = useState(still ? -1 : 0);
+  const [passed, setPassed] = useState(still ? MARKS.length : 0);
   const track = tracks.data?.[CIRCUIT];
   const geo = useMemo(() => (track ? buildGeometry(track) : null), [track]);
-  const marks = geo ? [0.02, 0.27, 0.52, 0.77].map((f) => pointAt(geo, f * geo.length)) : [];
-  // -1 is the still version (phones, reduced motion): the whole lap shown at once
+  const marks = geo ? MARKS.map((f) => pointAt(geo, f * geo.length)) : [];
   const lit = (i: number) => active === -1 || active >= i;
 
   useGSAP(
@@ -55,7 +58,31 @@ export function LapStory() {
       if (!geo || !carRef.current || !trailRef.current) return;
       const car = carRef.current;
       const trail = trailRef.current;
+      // The trail is the lap so far, rebuilt as a line from the start to wherever the car is. (It used to
+      // be the whole lap with a dash pattern revealing part of it, but phone browsers don't all measure a
+      // dash the same way: some repeated the pattern round the lap, so it grew from four places at once.)
+      const n = geo.xs.length;
+      const trace = (p: number) => {
+        const d = Math.max(0, Math.min(1, p)) * geo.length;
+        if (d < 1) {
+          trail.setAttribute("d", "");
+          return;
+        }
+        let lo = 0;
+        let hi = n;
+        while (hi - lo > 1) {
+          const mid = (lo + hi) >> 1;
+          if (geo.S[mid] <= d) lo = mid;
+          else hi = mid;
+        }
+        let line = `M${geo.xs[0]},${geo.ys[0]}`;
+        for (let k = 1; k <= lo; k++) line += `L${geo.xs[k]},${geo.ys[k]}`;
+        const at = pointAt(geo, d);
+        trail.setAttribute("d", `${line}L${at.x.toFixed(1)},${at.y.toFixed(1)}`);
+      };
       const place = (p: number) => {
+        // a marker lights up as the car reaches it, not before
+        setPassed(MARKS.filter((f) => p >= f).length);
         const pt = pointAt(geo, p * geo.length);
         car.setAttribute("transform", `translate(${pt.x.toFixed(1)} ${pt.y.toFixed(1)}) rotate(${((pt.angle * 180) / Math.PI).toFixed(1)}) scale(4)`);
       };
@@ -63,14 +90,14 @@ export function LapStory() {
       mm.add(LAP, () => {
         const state = { p: 0 };
         place(0);
-        gsap.set(trail, { drawSVG: "0% 0%" });
+        trace(0);
         setActive(0);
         gsap.to(state, {
           p: 0.995,
           ease: "none",
           onUpdate: () => {
             place(state.p);
-            gsap.set(trail, { drawSVG: `0% ${(state.p * 100).toFixed(2)}%` });
+            trace(state.p);
             setActive(Math.min(3, Math.floor(state.p * 4)));
           },
           scrollTrigger: { trigger: sectionRef.current, start: "top top+=80", end: "+=2200", scrub: 0.7, pin: true, invalidateOnRefresh: true },
@@ -97,7 +124,7 @@ export function LapStory() {
           if (Math.abs(next - shown) < 0.0004) return;
           shown = next;
           place(shown);
-          gsap.set(trail, { drawSVG: `0% ${(shown * 100).toFixed(2)}%` });
+          trace(shown);
           setActive(Math.min(3, Math.floor(shown * 4)));
         };
         const st = ScrollTrigger.create({ trigger: sectionRef.current, start: "top bottom", end: "bottom top", onUpdate: read, onRefresh: read });
@@ -111,7 +138,7 @@ export function LapStory() {
       });
       mm.add(STILL, () => {
         place(0.995);
-        gsap.set(trail, { drawSVG: "0% 100%" });
+        trace(0.995);
         setActive(-1);
       });
       return () => mm.revert();
@@ -130,11 +157,13 @@ export function LapStory() {
             aria-label={`${track.name}, with a car driving one lap`}>
             <path d={geo.path} fill="none" stroke="#f1f0ea" strokeOpacity={0.8} strokeWidth={30} strokeLinejoin="round" />
             <path d={geo.path} fill="none" stroke="#2c2f35" strokeWidth={25} strokeLinejoin="round" />
-            <path ref={trailRef} d={geo.path} fill="none" stroke="#b36bff" strokeWidth={7} strokeLinejoin="round" strokeLinecap="round" />
+            <path ref={trailRef} fill="none" stroke="#b36bff" strokeWidth={7} strokeLinejoin="round" strokeLinecap="round" />
             {marks.map((m, i) => (
               <g key={i} transform={`translate(${m.x} ${m.y})`}>
-                <circle r={24} fill={lit(i) ? "#b36bff" : "#1f2125"} stroke="#f1f0ea" strokeWidth={3} />
-                <text textAnchor="middle" dy="0.35em" className="text-[24px] font-bold" fill={lit(i) ? "#ffffff" : "#f1f0ea"}>{i + 1}</text>
+                {/* a sector done: a ring goes out from the marker as the car crosses it (and again if you scroll back and cross it again) */}
+                {passed > i && active !== -1 && <circle r={24} fill="none" stroke="#b36bff" strokeWidth={5} className="sector-ping" />}
+                <circle r={24} fill={passed > i ? "#b36bff" : "#1f2125"} stroke="#f1f0ea" strokeWidth={3} className="transition-[fill] duration-300" />
+                <text textAnchor="middle" dy="0.35em" className="text-[24px] font-bold" fill={passed > i ? "#ffffff" : "#f1f0ea"}>{i + 1}</text>
               </g>
             ))}
             <g ref={carRef}>

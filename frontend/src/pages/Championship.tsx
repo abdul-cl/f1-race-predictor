@@ -8,7 +8,7 @@ import { SimField } from "../components/SimField";
 import { DriverTag, ErrorState, Loading, Page, ProbBar, SectionTitle, Select, TeamStripe } from "../components/ui";
 import type { Championship as Champ, DriverCard, StandingDriver } from "../lib/api";
 import { points, shortRaceName } from "../lib/format";
-import { TOUCH, useMedia } from "../lib/media";
+import { tick, TOUCH, useMedia } from "../lib/media";
 import { reducedMotion } from "../lib/motion";
 import { useChampionship, useSeason, useSeasons } from "../lib/queries";
 import { inHundred } from "../lib/story";
@@ -83,8 +83,10 @@ function TitleReveal({ who, decided }: { who: DriverCard; decided: boolean }) {
   const still = reducedMotion();
   const FLIPS = 9;
   const landed = still ? 0 : Math.round((surname.length - 1) * 60 + FLIPS * 120 + 120); // ms until the last letter lands
-  return (
-    <div aria-hidden="true" className="relative isolate mt-5 inline-block">
+  // tap the board and it flips again, burst, flag and all
+  const [run, setRun] = useState(0);
+  const board = (
+    <div key={run} aria-hidden="true" className="relative isolate inline-block">
       <div
         className="title-burst absolute -inset-x-[12%] -inset-y-[45%] -z-10 rounded-full"
         style={{ background: `radial-gradient(closest-side, color-mix(in srgb, ${colour} 75%, transparent), transparent)`, animationDelay: `${landed}ms` }}
@@ -109,6 +111,21 @@ function TitleReveal({ who, decided }: { who: DriverCard; decided: boolean }) {
       />
       {decided && <div className="chequer-sweep mt-4 h-2.5" style={{ animationDelay: `${landed + 150}ms` }} />}
     </div>
+  );
+  if (still) return <div className="mt-5">{board}</div>;
+  return (
+    <button
+      type="button"
+      title="Flip it again"
+      aria-label={`Flip the name board again: ${who.family_name}`}
+      className="mt-5 block cursor-pointer rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-paint focus-visible:ring-offset-4 focus-visible:ring-offset-asphalt-900"
+      onClick={() => {
+        tick();
+        setRun((n) => n + 1);
+      }}
+    >
+      {board}
+    </button>
   );
 }
 
