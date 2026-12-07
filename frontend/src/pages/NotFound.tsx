@@ -2,12 +2,15 @@ import { Link } from "react-router";
 
 import { Page } from "../components/ui";
 
+/** A wrong address, told the way a timing screen tells you a lap went wide: struck out for track limits. */
 export function NotFound() {
   return (
     <Page>
-      <p className="display text-7xl text-asphalt-600">404</p>
-      <h1 className="mt-6 text-3xl font-bold">Page not found</h1>
-      <p className="mt-3 max-w-lg text-asphalt-300">The address may be mistyped, or the page may have moved.</p>
+      <p className="tnum display text-6xl text-asphalt-500 line-through decoration-kerb decoration-[6px] sm:text-8xl">1:24.404</p>
+      <h1 className="mt-8 text-3xl font-bold">Lap time deleted</h1>
+      <p className="mt-3 max-w-lg text-asphalt-300">
+        This address ran wide of the track. It may be mistyped, or the page may have moved.
+      </p>
       <Link to="/" className="btn btn-primary mt-8">Go to the home page</Link>
     </Page>
   );
