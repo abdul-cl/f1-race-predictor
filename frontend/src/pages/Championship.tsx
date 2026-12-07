@@ -8,6 +8,7 @@ import { SimField } from "../components/SimField";
 import { DriverTag, ErrorState, Loading, Page, ProbBar, SectionTitle, Select, TeamStripe } from "../components/ui";
 import type { Championship as Champ, DriverCard, StandingDriver } from "../lib/api";
 import { points, shortRaceName } from "../lib/format";
+import { TOUCH, useMedia } from "../lib/media";
 import { reducedMotion } from "../lib/motion";
 import { useChampionship, useSeason, useSeasons } from "../lib/queries";
 import { inHundred } from "../lib/story";
@@ -239,6 +240,7 @@ function TeamStandings({ c }: { c: Champ }) {
 /** Points after every round. Up to six drivers at once, each keeping the line colour they were
  * given for as long as they stay on the chart. The driver buttons double as the legend. */
 function Progress({ c, raceNames }: { c: Champ; raceNames: Record<number, string> }) {
+  const touch = useMedia(TOUCH);
   const drivers = c.standings.drivers;
   const rounds = c.standings.progression.progression;
   const top = drivers.slice(0, SERIES.length).map((d, slot) => ({ id: d.driver_id, slot }));
@@ -277,7 +279,7 @@ function Progress({ c, raceNames }: { c: Champ; raceNames: Record<number, string
 
   return (
     <section>
-      <SectionTitle note="Points after each round. Pick up to six drivers to compare, and hover the chart for the totals.">
+      <SectionTitle note={`Points after each round. Pick up to six drivers to compare, and ${touch ? "tap or slide along" : "hover over"} the chart for the totals.`}>
         How the title fight unfolded
       </SectionTitle>
       <div className="mb-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Drivers on the chart">

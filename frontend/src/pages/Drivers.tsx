@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 
 import { Headline } from "../components/Headline";
@@ -118,27 +119,50 @@ function Row({ d, pos, modelRank, n, best }: {
   );
 }
 
-/** Finishing position at every round: taller bar = better result; retirements in kerb red. */
+/**
+ * Finishing position at every round: taller bar = better result; retirements in kerb red. Point at it,
+ * or tap it or slide a finger along it, to read any round.
+ */
 function Form({ form, n }: { form: DriverSeason["form"]; n: number }) {
+  const [at, setAt] = useState<number | null>(null);
   if (!form.length) return <span className="hidden lg:block" />;
   const field = Math.max(n, 20);
+  const read = (e: React.PointerEvent<HTMLDivElement>) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    setAt(Math.max(0, Math.min(form.length - 1, Math.floor(((e.clientX - box.left) / box.width) * form.length))));
+  };
+  const f = at != null ? form[at] : null;
   return (
-    <div
-      className="col-span-full flex h-8 items-end gap-[2px] lg:col-span-1"
-      role="img"
-      aria-label={`Results: ${form.map((f) => (f.pos ? `P${f.pos}` : "DNF")).join(", ")}`}
-    >
-      {form.map((f) => (
+    <div className="relative col-span-full lg:col-span-1">
+      {f && (
         <span
-          key={f.round}
-          title={`Round ${f.round}: ${f.pos ? `P${f.pos}` : "did not finish"}`}
-          className="min-w-[3px] flex-1 rounded-t-[2px]"
-          style={{
-            height: f.pos ? `${Math.max(10, ((field - f.pos + 1) / field) * 100)}%` : "100%",
-            background: f.pos === 1 ? "var(--color-purple)" : f.pos ? "color-mix(in srgb, var(--color-paint) 55%, transparent)" : "color-mix(in srgb, var(--color-kerb) 40%, transparent)",
-          }}
-        />
-      ))}
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-7 z-10 -translate-x-1/2 whitespace-nowrap rounded border border-asphalt-600 bg-asphalt-950 px-2 py-0.5 text-xs shadow-lg"
+          style={{ left: `clamp(3rem, ${((at! + 0.5) / form.length) * 100}%, calc(100% - 3rem))` }}
+        >
+          Round {f.round}, <span className="tnum font-semibold">{f.pos ? `P${f.pos}` : "retired"}</span>
+        </span>
+      )}
+      <div
+        className="flex h-8 items-end gap-[2px]"
+        role="img"
+        aria-label={`Results: ${form.map((r) => (r.pos ? `P${r.pos}` : "DNF")).join(", ")}`}
+        style={{ touchAction: "pan-y" }}
+        onPointerDown={read}
+        onPointerMove={read}
+        onPointerLeave={(e) => e.pointerType === "mouse" && setAt(null)}
+      >
+        {form.map((r, i) => (
+          <span
+            key={r.round}
+            className={`min-w-[3px] flex-1 rounded-t-[2px] transition-[filter] duration-100 ${at === i ? "brightness-[1.8]" : ""}`}
+            style={{
+              height: r.pos ? `${Math.max(10, ((field - r.pos + 1) / field) * 100)}%` : "100%",
+              background: r.pos === 1 ? "var(--color-purple)" : r.pos ? "color-mix(in srgb, var(--color-paint) 55%, transparent)" : "color-mix(in srgb, var(--color-kerb) 40%, transparent)",
+            }}
+          />
+        ))}
+      </div>
     </div>
   );
 }

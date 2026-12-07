@@ -1,12 +1,14 @@
+import { Fragment, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 
 import { Headline } from "../components/Headline";
 import { Heatmap } from "../components/Heatmap";
 import { RacePicker } from "../components/RacePicker";
 import { SimField } from "../components/SimField";
-import { DriverTag, ErrorState, Loading, Page, ProbBar, SectionTitle } from "../components/ui";
+import { Chevron, DriverTag, ErrorState, Loading, Page, ProbBar, RowStats, SectionTitle } from "../components/ui";
 import type { QualiDriver, QualiPrediction } from "../lib/api";
 import { argmax, longDate, num, pct } from "../lib/format";
+import { NARROW, useMedia } from "../lib/media";
 import { useOverview, useQuali } from "../lib/queries";
 import { qualiStory } from "../lib/story";
 
@@ -82,46 +84,91 @@ function QualiTable({ q }: { q: QualiPrediction }) {
   const hasFp = d.some((x) => x.fp_gap_pct != null);
   const best = { pole: argmax(d.map((x) => x.p_pole)), top3: argmax(d.map((x) => x.p_top3)), q3: argmax(d.map((x) => x.p_q3)) };
   const fastestFp = hasFp ? Math.min(...d.map((x) => x.fp_gap_pct ?? 99)) : null;
+  // a phone shows pole and the result, and a tap on a driver opens the rest
+  const compact = useMedia(NARROW);
+  const [open, setOpen] = useState<string | null>(null);
+  const cols = 5 + (hasFp ? 1 : 0) + 1 + (done ? 1 : 0);
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[600px] border-separate border-spacing-0 text-left">
+      <table className="w-full border-separate border-spacing-0 text-left sm:min-w-[600px]">
         <caption className="sr-only">Predicted qualifying for the {q.race_name}</caption>
         <thead>
           <tr className="text-sm text-asphalt-400">
-            <th scope="col" className="w-10 pb-3 font-medium">#</th>
+            <th scope="col" className="w-9 pb-3 font-medium sm:w-10">#</th>
             <th scope="col" className="pb-3 font-medium">Driver</th>
-            <th scope="col" className="w-[14%] pb-3 pl-4 font-medium">Pole</th>
-            <th scope="col" className="w-[14%] pb-3 pl-4 font-medium">Top three</th>
-            <th scope="col" className="w-[14%] pb-3 pl-4 font-medium">Reaches Q3</th>
+            <th scope="col" className="w-[24%] pb-3 pl-4 font-medium sm:w-[14%]">Pole</th>
+            <th scope="col" className="hidden w-[14%] pb-3 pl-4 font-medium sm:table-cell">Top three</th>
+            <th scope="col" className="hidden w-[14%] pb-3 pl-4 font-medium sm:table-cell">Reaches Q3</th>
             {hasFp && <th scope="col" className="hidden pb-3 pl-4 text-right font-medium sm:table-cell">Practice gap</th>}
-            <th scope="col" className="pb-3 pl-4 text-right font-medium">Avg. position</th>
-            {done && <th scope="col" className="pb-3 pl-4 text-right font-medium">Result</th>}
+            <th scope="col" className={`pb-3 pl-4 text-right font-medium ${done ? "hidden sm:table-cell" : ""}`}>Avg. position</th>
+            {done && <th scope="col" className="pb-3 pl-3 text-right font-medium sm:pl-4">Result</th>}
           </tr>
         </thead>
         <tbody>
-          {d.map((x, i) => (
-            <tr key={x.driver_id}>
-              <td className="tnum border-t border-asphalt-800 py-3 text-lg font-bold text-asphalt-300">{i + 1}</td>
-              <td className="border-t border-asphalt-800 py-3 pr-3"><DriverTag driver={x} /></td>
-              <Prob v={x.p_pole} best={i === best.pole} bar />
-              <Prob v={x.p_top3} best={i === best.top3} />
-              <Prob v={x.p_q3} best={i === best.q3} />
-              {hasFp && (
-                <td className={`tnum hidden border-t border-asphalt-800 py-3 pl-4 text-right sm:table-cell ${x.fp_gap_pct === fastestFp ? "text-purple" : "text-asphalt-300"}`}>
-                  {fpCell(x)}
-                </td>
-              )}
-              <td className="tnum border-t border-asphalt-800 py-3 pl-4 text-right">{num(x.exp_pos)}</td>
-              {done && (
-                <td className="tnum border-t border-asphalt-800 py-3 pl-4 text-right font-semibold">
-                  {x.actual_pos ? `P${x.actual_pos}` : "–"}
-                </td>
-              )}
-            </tr>
-          ))}
+          {d.map((x, i) => {
+            const isOpen = compact && open === x.driver_id;
+            const toggle = () => compact && setOpen(isOpen ? null : x.driver_id);
+            return (
+              <Fragment key={x.driver_id}>
+                <tr className={compact ? "cursor-pointer" : ""} onClick={toggle}>
+                  <td className="tnum border-t border-asphalt-800 py-3 text-lg font-bold text-asphalt-300">{i + 1}</td>
+                  <td className="border-t border-asphalt-800 py-3 pr-2 sm:pr-3">
+                    <span className="flex items-center gap-1">
+                      <DriverTag driver={x} short={compact} />
+                      {compact && (
+                        <button
+                          type="button"
+                          aria-expanded={isOpen}
+                          aria-label={`${isOpen ? "Hide" : "Show"} the rest of the numbers for ${x.name}`}
+                          className="ml-0.5 rounded px-1.5 py-1 text-asphalt-400"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggle();
+                          }}
+                        >
+                          <Chevron open={isOpen} />
+                        </button>
+                      )}
+                    </span>
+                  </td>
+                  <Prob v={x.p_pole} best={i === best.pole} bar />
+                  <Prob v={x.p_top3} best={i === best.top3} className="hidden sm:table-cell" />
+                  <Prob v={x.p_q3} best={i === best.q3} className="hidden sm:table-cell" />
+                  {hasFp && (
+                    <td className={`tnum hidden border-t border-asphalt-800 py-3 pl-4 text-right sm:table-cell ${x.fp_gap_pct === fastestFp ? "text-purple" : "text-asphalt-300"}`}>
+                      {fpCell(x)}
+                    </td>
+                  )}
+                  <td className={`tnum border-t border-asphalt-800 py-3 pl-4 text-right ${done ? "hidden sm:table-cell" : ""}`}>{num(x.exp_pos)}</td>
+                  {done && (
+                    <td className="tnum border-t border-asphalt-800 py-3 pl-3 text-right font-semibold sm:pl-4">
+                      {x.actual_pos ? `P${x.actual_pos}` : "–"}
+                    </td>
+                  )}
+                </tr>
+                {isOpen && (
+                  <tr>
+                    <td colSpan={cols} className="pb-5 pt-1">
+                      <div className="panel p-4">
+                        <RowStats
+                          items={[
+                            { label: "Top three", value: pct(x.p_top3), best: i === best.top3 },
+                            { label: "Reaches Q3", value: pct(x.p_q3), best: i === best.q3 },
+                            ...(hasFp ? [{ label: "Practice gap", value: fpCell(x), best: x.fp_gap_pct === fastestFp }] : []),
+                            { label: "Avg. position", value: num(x.exp_pos) },
+                          ]}
+                        />
+                      </div>
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
+            );
+          })}
         </tbody>
       </table>
+      {compact && <p className="mt-3 text-sm text-asphalt-400">Tap a driver for the rest of their numbers.</p>}
       {hasFp && <p className="mt-3 text-sm text-asphalt-400">Practice gap: best lap this weekend compared with the fastest car, in percent.</p>}
     </div>
   );
@@ -133,9 +180,9 @@ function fpCell(x: QualiDriver) {
 }
 
 /** A chance, in purple when it's the best in its column; only the pole column gets a bar. */
-function Prob({ v, best, bar = false }: { v: number; best: boolean; bar?: boolean }) {
+function Prob({ v, best, bar = false, className = "" }: { v: number; best: boolean; bar?: boolean; className?: string }) {
   return (
-    <td className="border-t border-asphalt-800 py-3 pl-4">
+    <td className={`border-t border-asphalt-800 py-3 pl-4 ${className}`}>
       <span className={`tnum block text-[0.9375rem] font-semibold ${best ? "text-purple" : ""}`}>{pct(v)}</span>
       {bar && <ProbBar value={v} best={best} className="mt-1.5 max-w-[7rem]" />}
     </td>

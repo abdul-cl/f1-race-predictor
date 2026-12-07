@@ -8,6 +8,7 @@ import { LineChart, SERIES } from "../components/LineChart";
 import { ErrorState, Loading, Page, ProbBar, Segmented, SectionTitle } from "../components/ui";
 import type { ModelReport, TaskReport } from "../lib/api";
 import { pct } from "../lib/format";
+import { NARROW, TOUCH, useMedia } from "../lib/media";
 import { useModelReport } from "../lib/queries";
 
 type Task = "race" | "quali" | "race_pre";
@@ -133,6 +134,7 @@ function Fact({ k, children }: { k: string; children: React.ReactNode }) {
 }
 
 function Scoreboard({ t, task }: { t: TaskReport; task: Task }) {
+  const compact = useMedia(NARROW);
   const rows = [
     { name: "Gridcast", m: t.overall, ours: true },
     ...Object.entries(t.baselines).map(([k, v]) => ({ name: BASELINE_NAMES[k] ?? k, m: v.overall, ours: false })),
@@ -144,6 +146,34 @@ function Scoreboard({ t, task }: { t: TaskReport; task: Task }) {
     { key: "chance", label: `Typical chance given to ${what === "pole" ? "the pole sitter" : "the winner"}`, get: (m) => typicalChance(m.winner_logloss) },
   ];
   const best = Object.fromEntries(cols.map((c) => [c.key, Math.max(...rows.map((r) => c.get(r.m)))]));
+  if (compact) {
+    // a phone: each measure on its own, every method a bar against it, so nothing runs off the screen
+    return (
+      <div>
+        <div className="space-y-7">
+          {cols.map((c) => (
+            <div key={c.key}>
+              <p className="font-semibold">{c.label}</p>
+              <ul className="mt-3 space-y-2.5">
+                {rows.map((r) => {
+                  const v = c.get(r.m);
+                  const top = v === best[c.key];
+                  return (
+                    <li key={r.name} className="grid grid-cols-[minmax(0,1fr)_5.5rem_3rem] items-center gap-3 text-sm">
+                      <span className={`truncate ${r.ours ? "font-medium text-paint" : "text-asphalt-300"}`}>{r.name}</span>
+                      <ProbBar value={v} best={top} />
+                      <span className={`tnum text-right ${top ? "font-semibold text-purple" : ""}`}>{pct(v)}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </div>
+        <p className="mt-5 text-sm text-asphalt-400">Higher is better in every measure. Purple marks the best method in each.</p>
+      </div>
+    );
+  }
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[640px] text-left">
@@ -202,6 +232,7 @@ function SeasonChart({ t }: { t: TaskReport }) {
 
 function Calibration({ t }: { t: TaskReport }) {
   const [hover, setHover] = useState<number | null>(null);
+  const touch = useMedia(TOUCH);
   const size = 300;
   const m = 36;
   const s = scaleLinear().domain([0, 1]).range([0, size - m - 22]);
@@ -223,7 +254,10 @@ function Calibration({ t }: { t: TaskReport }) {
           <polyline fill="none" className="stroke-purple" strokeWidth={2}
             points={bins.map((b) => `${s(b.predicted)},${s(1) - s(b.observed)}`).join(" ")} />
           {bins.map((b, i) => (
-            <g key={i} onPointerEnter={() => setHover(i)} onPointerLeave={() => setHover(null)} tabIndex={0}
+            <g key={i} tabIndex={0} className="cursor-pointer outline-none"
+              onPointerEnter={(e) => e.pointerType === "mouse" && setHover(i)}
+              onPointerLeave={(e) => e.pointerType === "mouse" && setHover(null)}
+              onClick={() => setHover((h) => (h === i ? null : i))}
               onFocus={() => setHover(i)} onBlur={() => setHover(null)}>
               <circle cx={s(b.predicted)} cy={s(1) - s(b.observed)} r={12} fill="transparent" />
               <circle cx={s(b.predicted)} cy={s(1) - s(b.observed)} r={4.5} className="fill-purple stroke-chart" strokeWidth={2} />
@@ -238,7 +272,7 @@ function Calibration({ t }: { t: TaskReport }) {
             {" "}{pct(bins[hover].lo)} to {pct(bins[hover].hi)} actually won (average prediction {pct(bins[hover].predicted)}).
           </>
         ) : (
-          "Horizontal: the model's win probability, grouped. Vertical: how often those drivers won. Hover a dot for the numbers."
+          `Horizontal: the model's win probability, grouped. Vertical: how often those drivers won. ${touch ? "Tap" : "Hover over"} a dot for the numbers.`
         )}
       </figcaption>
     </figure>

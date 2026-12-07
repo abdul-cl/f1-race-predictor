@@ -2,7 +2,8 @@ import {
   closestCenter,
   DndContext,
   KeyboardSensor,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   useSensor,
   useSensors,
   type DragEndEvent,
@@ -23,6 +24,7 @@ import { api, type DriverCard, type RacePrediction } from "../lib/api";
 import { argmax, num, pct } from "../lib/format";
 import { useGridLabOptions } from "../lib/queries";
 import { raceStory } from "../lib/story";
+import { tick, TOUCH, useMedia } from "../lib/media";
 import { useTheme } from "../lib/theme";
 
 const CHAOS = [
@@ -77,9 +79,12 @@ export function GridLab() {
   });
 
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
+    // a finger picks a car up by holding it, so a swipe across the grid still scrolls the page
+    useSensor(TouchSensor, { activationConstraint: { delay: 220, tolerance: 8 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
+  const touch = useMedia(TOUCH);
 
   if (opts.error) return <Page><ErrorState error={opts.error} onRetry={() => opts.refetch()} /></Page>;
   const o = opts.data; // can be missing while a retry waits in a background tab
@@ -115,8 +120,11 @@ export function GridLab() {
       {/* the answer to the grid on screen, rewritten every time a car moves */}
       <header className="max-w-4xl" aria-live="polite">
         <p className="text-lg text-asphalt-300">
-          Grid Lab{circuitInfo ? `, ${circuitInfo.race_name}` : ""}. Drag the cars into any order (or focus one and use the
-          arrow keys) and the race model replays it 20,000 times.
+          Grid Lab{circuitInfo ? `, ${circuitInfo.race_name}` : ""}.{" "}
+          {touch
+            ? "Hold a car to pick it up, drag it to any slot,"
+            : "Drag the cars into any order (or focus one and use the arrow keys)"}{" "}
+          and the race model replays it 20,000 times.
         </p>
         <Headline className="display mt-4 text-4xl sm:text-6xl xl:text-7xl">{story?.headline || "Line them up"}</Headline>
         {story?.sub && <p className="mt-6 max-w-3xl text-xl leading-snug text-asphalt-300 md:text-2xl">{story.sub}</p>}
@@ -166,7 +174,7 @@ export function GridLab() {
           <ClickSpark ref={sparks} manual sparkColor={theme === "light" ? ["#f59f00", "#e8590c", "#c2410c"] : ["#fff3d6", "#ffd27a", "#ffb04a"]} sparkCount={11} sparkRadius={34}
             sparkSize={11} sparkWidth={2} duration={560} gravity={0.6} randomness={0.6} style={{ isolation: "auto" }}>
           <div ref={gridBox}>
-          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={() => tick()} onDragEnd={onDragEnd}>
             <SortableContext items={order} strategy={rectSortingStrategy}>
               <GridFrame count={order.length} label="Starting grid, drag to reorder">
                 {order.map((id, i) => (
@@ -222,13 +230,13 @@ function SortableSlot({
       ref={setNodeRef}
       role="listitem"
       style={{ ...slotPlacement(index), transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 20 : undefined }}
-      className={`group relative ${isDragging ? "opacity-90 drop-shadow-[0_12px_24px_rgba(0,0,0,0.5)]" : ""}`}
+      className={`group relative ${isDragging ? "scale-[1.04] opacity-90 drop-shadow-[0_12px_24px_rgba(0,0,0,0.5)]" : ""}`}
     >
       <div
         {...attributes}
         {...listeners}
         aria-label={`${driver.name}, ${pit ? "pit lane start" : `grid slot ${pos}`}. Press space to pick up, arrows to move.`}
-        className={`cursor-grab touch-none rounded-sm active:cursor-grabbing ${pit ? "opacity-70" : ""}`}
+        className={`cursor-grab touch-manipulation select-none rounded-sm [-webkit-touch-callout:none] active:cursor-grabbing ${pit ? "opacity-70" : ""}`}
       >
         <GridSlotBody pos={pos} pitlane={pit} slot={{ driver, valueLabel: winLabel, best }} />
       </div>
@@ -238,7 +246,7 @@ function SortableSlot({
         aria-pressed={pit}
         title={pit ? "Start from the grid" : "Start from the pit lane"}
         className={`absolute -bottom-1 right-1 rounded px-1.5 text-[0.65rem] font-bold leading-4 transition-opacity ${
-          pit ? "bg-pit text-[#16181b] opacity-100" : "bg-asphalt-700 text-asphalt-300 opacity-0 focus:opacity-100 group-hover:opacity-100"
+          pit ? "bg-pit text-[#16181b] opacity-100" : "bg-asphalt-700 text-asphalt-300 opacity-0 focus:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
         }`}
       >
         PIT

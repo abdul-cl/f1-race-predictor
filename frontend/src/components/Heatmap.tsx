@@ -30,6 +30,15 @@ export function Heatmap({ rows, caption }: { rows: Row[]; caption: string }) {
   // the ramp tops out at the biggest value on screen (rounded up to 10%), so the shape is readable
   const top = Math.min(1, Math.max(0.1, Math.ceil(Math.max(...rows.flatMap((r) => [...r.dist, r.dnf ?? 0])) * 10) / 10));
   const shade = (p: number) => heat(p / top);
+  const read = (e: React.PointerEvent<HTMLDivElement>) => {
+    const cell = (document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null)?.closest<HTMLElement>("[data-cell]");
+    if (!cell) return;
+    const [r, c] = cell.dataset.cell!.split(" ").map(Number);
+    const box = e.currentTarget.getBoundingClientRect();
+    const at = cell.getBoundingClientRect();
+    const x = Math.min(box.width - 90, Math.max(90, at.left - box.left + at.width / 2));
+    setHover({ r, c, x, y: at.top - box.top });
+  };
 
   return (
     <figure>
@@ -70,14 +79,25 @@ export function Heatmap({ rows, caption }: { rows: Row[]; caption: string }) {
           <p className="mt-2 text-xs text-asphalt-500">Percentages; blank = under 0.5%.</p>
         </div>
       ) : (
-        <div className="relative overflow-x-auto" onMouseLeave={() => setHover(null)}>
-          <div className="min-w-[560px]" aria-hidden="true">
-            <div className="grid gap-[2px]" style={{ gridTemplateColumns: `4.5rem repeat(${cols}, minmax(0, 1fr))` }}>
+        // one pointer handler for the whole grid: a mouse reads whichever cell it's over, and a finger taps a
+        // cell or slides along a row to read it (sliding up or down still scrolls the page)
+        <div
+          className="relative sm:overflow-x-auto"
+          style={{ touchAction: "pan-y" }}
+          onPointerDown={read}
+          onPointerMove={read}
+          onPointerLeave={(e) => e.pointerType === "mouse" && setHover(null)}
+        >
+          <div className="sm:min-w-[560px]" aria-hidden="true">
+            <div className="grid gap-px sm:gap-[2px]" style={{ gridTemplateColumns: `var(--label) repeat(${cols}, minmax(0, 1fr))`, ["--label" as string]: "clamp(3.25rem, 12vw, 4.5rem)" }}>
               <span />
               {Array.from({ length: n }, (_, i) => (
-                <span key={i} className="tnum pb-1 text-center text-[0.68rem] text-asphalt-500">{i + 1}</span>
+                // a phone labels every fifth place; there's no room for all of them
+                <span key={i} className={`tnum pb-1 text-center text-[0.68rem] text-asphalt-500 ${i === 0 || (i + 1) % 5 === 0 ? "" : "invisible sm:visible"}`}>
+                  {i + 1}
+                </span>
               ))}
-              {withDnf && <span className="pb-1 text-center text-[0.68rem] text-asphalt-500">DNF</span>}
+              {withDnf && <span className="pb-1 text-center text-[0.6rem] text-asphalt-500 sm:text-[0.68rem]">DNF</span>}
               {rows.map((r, ri) => (
                 <div key={r.driver.driver_id} className="contents">
                   <span className="flex items-center gap-1.5 pr-2 text-sm font-semibold">
@@ -89,11 +109,7 @@ export function Heatmap({ rows, caption }: { rows: Row[]; caption: string }) {
                     return (
                       <span
                         key={ci}
-                        onMouseEnter={(e) => {
-                          const box = (e.currentTarget.offsetParent as HTMLElement | null)?.getBoundingClientRect();
-                          const cell = e.currentTarget.getBoundingClientRect();
-                          setHover({ r: ri, c: ci, x: cell.left - (box?.left ?? 0) + cell.width / 2, y: cell.top - (box?.top ?? 0) });
-                        }}
+                        data-cell={`${ri} ${ci}`}
                         className={`h-[1.15rem] rounded-[2px] ${hover?.r === ri && hover?.c === ci ? "ring-1 ring-paint" : ""} ${
                           isActual ? "outline-2 -outline-offset-2 outline-paint" : ""
                         }`}

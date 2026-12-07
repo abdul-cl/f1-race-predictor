@@ -7,9 +7,10 @@ import { Heatmap } from "../components/Heatmap";
 import { NightTrack } from "../components/NightTrack";
 import { RacePicker } from "../components/RacePicker";
 import { SimField } from "../components/SimField";
-import { DriverTag, ErrorState, Loading, Page, ProbBar, SectionTitle } from "../components/ui";
+import { Chevron, DriverTag, ErrorState, Loading, Page, ProbBar, RowStats, SectionTitle } from "../components/ui";
 import type { RaceDriver, RacePrediction } from "../lib/api";
 import { argmax, longDate, num, pct } from "../lib/format";
+import { NARROW, useMedia } from "../lib/media";
 import { useOverview, useRace } from "../lib/queries";
 import { raceStory } from "../lib/story";
 
@@ -101,6 +102,8 @@ const MODE_LINE: Record<string, string> = {
 
 function RaceTable({ r }: { r: RacePrediction }) {
   const [open, setOpen] = useState<string | null>(null);
+  // a phone shows the numbers that matter most, and a tap on a driver opens the rest
+  const compact = useMedia(NARROW);
   const d = r.drivers;
   const best = {
     win: argmax(d.map((x) => x.p_win)),
@@ -111,75 +114,85 @@ function RaceTable({ r }: { r: RacePrediction }) {
   const done = r.mode === "completed";
   const hasFactors = d.some((x) => x.factors?.length);
   const gridLabel = r.mode === "pre_quali" ? "Likely grid" : "Grid";
+  const cols = done ? 9 : 8;
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[640px] border-separate border-spacing-0 text-left">
+      <table className="w-full border-separate border-spacing-0 text-left sm:min-w-[640px]">
         <caption className="sr-only">Predicted result for the {r.race_name}, sorted by chance to win</caption>
         <thead>
           <tr className="text-sm text-asphalt-400">
-            <th scope="col" className="w-10 pb-3 font-medium">#</th>
+            <th scope="col" className="w-9 pb-3 font-medium sm:w-10">#</th>
             <th scope="col" className="pb-3 font-medium">Driver</th>
             <th scope="col" className="pb-3 text-right font-medium">{gridLabel}</th>
-            <th scope="col" className="w-[13%] pb-3 pl-4 font-medium">Win</th>
-            <th scope="col" className="w-[13%] pb-3 pl-4 font-medium">Podium</th>
+            <th scope="col" className="w-[22%] pb-3 pl-4 font-medium sm:w-[13%]">Win</th>
+            <th scope="col" className="hidden w-[13%] pb-3 pl-4 font-medium sm:table-cell">Podium</th>
             <th scope="col" className="hidden w-[13%] pb-3 pl-4 font-medium md:table-cell">Points</th>
             <th scope="col" className="hidden pb-3 pl-4 text-right font-medium sm:table-cell">Retires</th>
-            <th scope="col" className="pb-3 pl-4 text-right font-medium">Avg. finish</th>
-            {done && <th scope="col" className="pb-3 pl-4 text-right font-medium">Result</th>}
+            <th scope="col" className="hidden pb-3 pl-4 text-right font-medium sm:table-cell">Avg. finish</th>
+            {done && <th scope="col" className="pb-3 pl-3 text-right font-medium sm:pl-4">Result</th>}
           </tr>
         </thead>
         <tbody>
           {d.map((x, i) => {
-            const expandable = hasFactors && !!x.factors?.length;
+            const expandable = compact || !!x.factors?.length;
             const isOpen = open === x.driver_id;
+            const toggle = () => expandable && setOpen(isOpen ? null : x.driver_id);
             return (
               <Fragment key={x.driver_id}>
-                <tr
-                  className={`group ${expandable ? "cursor-pointer" : ""}`}
-                  onClick={() => expandable && setOpen(isOpen ? null : x.driver_id)}
-                >
+                <tr className={`group ${expandable ? "cursor-pointer" : ""}`} onClick={toggle}>
                   <td className="tnum border-t border-asphalt-800 py-3 text-lg font-bold text-asphalt-300">{i + 1}</td>
-                  <td className="border-t border-asphalt-800 py-3 pr-3">
-                    <span className="flex items-center gap-2">
-                      <DriverTag driver={x} />
+                  <td className="border-t border-asphalt-800 py-3 pr-2 sm:pr-3">
+                    <span className="flex items-center gap-1 sm:gap-2">
+                      <DriverTag driver={x} short={compact} />
                       {expandable && (
                         <button
                           type="button"
                           aria-expanded={isOpen}
-                          aria-label={`${isOpen ? "Hide" : "Show"} why the model rates ${x.name} this way`}
-                          className="ml-1 rounded px-1.5 text-asphalt-400 hover:text-paint"
+                          aria-label={`${isOpen ? "Hide" : "Show"} ${compact ? "the rest of the numbers for" : "why the model rates"} ${x.name}`}
+                          className="ml-0.5 rounded px-1.5 py-1 text-asphalt-400 hover:text-paint"
                           onClick={(e) => {
                             e.stopPropagation();
-                            setOpen(isOpen ? null : x.driver_id);
+                            toggle();
                           }}
                         >
-                          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" className={`transition-transform ${isOpen ? "rotate-180" : ""}`}>
-                            <path d="M2 4l4 4 4-4" stroke="currentColor" strokeWidth="1.8" fill="none" />
-                          </svg>
+                          <Chevron open={isOpen} />
                         </button>
                       )}
                     </span>
                   </td>
                   <td className="tnum border-t border-asphalt-800 py-3 text-right">{gridCell(x, r)}</td>
                   <ProbCell v={x.p_win} best={i === best.win} bar />
-                  <ProbCell v={x.p_podium} best={i === best.podium} />
+                  <ProbCell v={x.p_podium} best={i === best.podium} className="hidden sm:table-cell" />
                   <ProbCell v={x.p_points} best={i === best.points} className="hidden md:table-cell" />
                   <td className={`tnum hidden border-t border-asphalt-800 py-3 pl-4 text-right sm:table-cell ${i === best.dnf ? "text-kerb" : "text-asphalt-300"}`}>
                     {pct(x.p_dnf)}
                   </td>
-                  <td className="tnum border-t border-asphalt-800 py-3 pl-4 text-right">{num(x.exp_pos)}</td>
-                  {done && <td className="border-t border-asphalt-800 py-3 pl-4 text-right"><ResultCell d={x} /></td>}
+                  <td className="tnum hidden border-t border-asphalt-800 py-3 pl-4 text-right sm:table-cell">{num(x.exp_pos)}</td>
+                  {done && <td className="border-t border-asphalt-800 py-3 pl-3 text-right sm:pl-4"><ResultCell d={x} /></td>}
                 </tr>
-                {isOpen && x.factors && (
+                {isOpen && (
                   <tr>
-                    <td />
-                    <td colSpan={done ? 8 : 7} className="pb-5 pt-1">
+                    <td colSpan={cols} className="pb-5 pt-1 sm:pl-10">
                       <div className="panel max-w-2xl p-4">
-                        <p className="mb-3 text-sm text-asphalt-300">
-                          Why the model rates {x.family_name} where it does, compared with an average car in this race:
-                        </p>
-                        <Factors factors={x.factors} />
+                        {compact && (
+                          <RowStats
+                            items={[
+                              { label: "Podium", value: pct(x.p_podium), best: i === best.podium },
+                              { label: "Points", value: pct(x.p_points), best: i === best.points },
+                              { label: "Retires", value: pct(x.p_dnf) },
+                              { label: "Avg. finish", value: num(x.exp_pos) },
+                            ]}
+                          />
+                        )}
+                        {!!x.factors?.length && (
+                          <>
+                            <p className={`mb-3 text-sm text-asphalt-300 ${compact ? "mt-5 border-t border-asphalt-750 pt-4" : ""}`}>
+                              Why the model rates {x.family_name} where it does, compared with an average car in this race:
+                            </p>
+                            <Factors factors={x.factors} />
+                          </>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -189,7 +202,13 @@ function RaceTable({ r }: { r: RacePrediction }) {
           })}
         </tbody>
       </table>
-      {hasFactors && <p className="mt-3 text-sm text-asphalt-400">Open a row to see what drives that driver's prediction.</p>}
+      {(compact || hasFactors) && (
+        <p className="mt-3 text-sm text-asphalt-400">
+          {compact
+            ? `Tap a driver for the rest of their numbers${hasFactors ? " and what drives their prediction" : ""}.`
+            : "Open a row to see what drives that driver's prediction."}
+        </p>
+      )}
     </div>
   );
 }
@@ -214,10 +233,16 @@ function ResultCell({ d }: { d: RaceDriver }) {
   if (d.actual_pos == null) return <span className="text-kerb" title={d.actual_status ?? undefined}>DNF</span>;
   const delta = d.exp_pos - d.actual_pos;
   const tone = delta >= 2 ? "text-green" : delta <= -2 ? "text-kerb" : "";
+  // a phone has room for a timing-screen arrow, not the word
   return (
-    <span className="tnum font-semibold">
+    <span className="tnum whitespace-nowrap font-semibold">
       P{d.actual_pos}
-      {tone && <span className={`ml-1.5 text-xs ${tone}`}>{delta > 0 ? "better" : "worse"}</span>}
+      {tone && (
+        <span className={`ml-1 text-xs sm:ml-1.5 ${tone}`}>
+          <span aria-hidden="true" className="sm:hidden">{delta > 0 ? "▲" : "▼"}</span>
+          <span className="sr-only sm:not-sr-only">{delta > 0 ? "better" : "worse"}</span>
+        </span>
+      )}
     </span>
   );
 }
