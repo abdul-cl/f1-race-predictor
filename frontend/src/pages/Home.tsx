@@ -1,10 +1,12 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 
+import { Headline } from "../components/Headline";
+import { NightTrack } from "../components/NightTrack";
 import { SimField } from "../components/SimField";
 import { StartingGrid, type Slot } from "../components/StartingGrid";
 import { ErrorState, Headshot, Loading, Page, SectionTitle, TeamStripe } from "../components/ui";
-import type { Overview, RacePrediction, Season } from "../lib/api";
+import type { Overview, RaceDriver, RacePrediction, Season } from "../lib/api";
 import { argmax, longDate, pct, points, sessionTime, shortRaceName } from "../lib/format";
 import { gsap, reducedMotion, useGSAP } from "../lib/motion";
 import { useChampionship, useOverview, useRace, useSeason } from "../lib/queries";
@@ -55,6 +57,28 @@ export function Home() {
   );
 }
 
+/** The top of the homepage: the circuit at night on a long exposure, with the headline over it. */
+function Opener({ circuitId, drivers, kicker, headline, caption, children }: {
+  circuitId?: string | null; drivers?: RaceDriver[]; kicker: ReactNode; headline: string; caption: string; children?: ReactNode;
+}) {
+  return (
+    <div className="relative isolate overflow-hidden border-b border-asphalt-750">
+      <NightTrack circuitId={circuitId} drivers={drivers} className="absolute inset-y-[-12%] right-[-18%] -z-10 w-[110%] md:right-[-6%] md:w-[78%]" />
+      {/* so the words stay readable, the left and the bottom fall away into the night */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,var(--color-asphalt-900)_15%,transparent_60%),linear-gradient(0deg,var(--color-asphalt-900)_4%,transparent_50%)]"
+      />
+      <div className="wrap flex min-h-[70vh] flex-col justify-end pb-14 pt-28">
+        <p className="text-lg text-asphalt-300">{kicker}</p>
+        <Headline className="display mt-4 max-w-6xl text-5xl sm:text-7xl xl:text-8xl">{headline}</Headline>
+        {children}
+      </div>
+      <p className="wrap absolute inset-x-0 bottom-4 hidden text-right text-xs text-asphalt-500 md:block">{caption}</p>
+    </div>
+  );
+}
+
 /** Race week: the answer, the 20,000 races it comes from, and the grid they start from. */
 function Hero({ o, race }: { o: Overview; race?: RacePrediction }) {
   const next = o.next!;
@@ -71,19 +95,18 @@ function Hero({ o, race }: { o: Overview; race?: RacePrediction }) {
 
   return (
     <section className="border-b border-asphalt-750">
-      <div className="wrap grid gap-12 pb-16 pt-12 md:pt-16 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
+      <Opener
+        circuitId={next.circuit_id}
+        drivers={race?.drivers}
+        kicker={<>Round {next.round} of {next.n_rounds}{isFinale ? ", the season finale" : ""}: the {next.race_name}, {longDate(sessions.race_start ?? next.date)}.</>}
+        headline={story?.headline ?? next.race_name}
+        caption={`${next.circuit_name} at night: each light is a car, lapping at the pace the model gives it here.`}
+      >
+        {story?.sub && <p className="mt-6 max-w-2xl text-xl leading-snug text-asphalt-300 md:text-2xl">{story.sub}</p>}
+      </Opener>
+      <div className="wrap grid gap-12 pb-16 pt-12 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
         <div className="flex flex-col">
-          <p className="text-lg text-asphalt-300">
-            Round {next.round} of {next.n_rounds}{isFinale ? ", the season finale" : ""}: the {next.race_name},{" "}
-            {longDate(sessions.race_start ?? next.date)}.
-          </p>
-          <h1 className="display mt-4 text-4xl sm:text-6xl xl:text-7xl">{story?.headline ?? next.race_name}</h1>
-          {story?.sub ? (
-            <p className="mt-6 max-w-xl text-xl leading-snug text-asphalt-300 md:text-2xl">{story.sub}</p>
-          ) : (
-            <div className="mt-6 h-8 max-w-md rounded bg-asphalt-850" />
-          )}
-          {race && <SimField key={`${race.season}-${race.round}`} entries={race.drivers} max={4} tight className="mt-10" />}
+          {race && <SimField key={`${race.season}-${race.round}`} entries={race.drivers} max={4} tight />}
           <p className="mt-6 max-w-xl text-asphalt-400">
             {post
               ? "Qualifying is done, so every race starts from the real grid."
@@ -131,6 +154,7 @@ function Hero({ o, race }: { o: Overview; race?: RacePrediction }) {
  *  the final standings parked on the grid (the champion on pole). */
 function SeasonOver({ o, season }: { o: Overview; season?: Season }) {
   const champ = useChampionship(o.season);
+  const lastRace = useRace(o.last?.season, o.last?.round); // its circuit and field light up the top of the page
   const standings = champ.data?.standings.drivers ?? [];
   const [leader, second] = standings;
   const team = champ.data?.standings.constructors[0];
@@ -175,23 +199,24 @@ function SeasonOver({ o, season }: { o: Overview; season?: Season }) {
 
   return (
     <section className="border-b border-asphalt-750">
-      <div className="wrap grid gap-12 pb-16 pt-12 md:pt-16 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
+      <Opener
+        circuitId={o.last?.circuit_id}
+        drivers={lastRace.data?.drivers}
+        kicker={rounds ? `All ${rounds} rounds of ${o.season} are done` : `The ${o.season} season is over`}
+        headline={champion?.name ?? `The ${o.season} season`}
+        caption={o.last ? `${o.last.circuit_name}, the last race, at night: each light is a car, lapping at the pace the model gave it there.` : ""}
+      >
+        {champion && (
+          <p className="mt-5 flex items-center gap-3 text-xl text-asphalt-300">
+            <TeamStripe colour={champion.team.colour} className="h-6" />
+            {o.season} world champion with {champion.team.name}
+          </p>
+        )}
+      </Opener>
+      <div className="wrap grid gap-12 pb-16 pt-12 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
         <div>
-          <p className="text-asphalt-300">{rounds ? `All ${rounds} rounds of ${o.season} are done` : `The ${o.season} season is over`}</p>
-          {champion ? (
-            <>
-              <h1 className="display mt-3 text-5xl sm:text-6xl xl:text-7xl">{champion.name}</h1>
-              <p className="mt-4 flex items-center gap-3 text-lg text-asphalt-300">
-                <TeamStripe colour={champion.team.colour} className="h-5" />
-                {o.season} world champion with {champion.team.name}
-              </p>
-            </>
-          ) : (
-            <div className="mt-3 h-24 max-w-xl rounded bg-asphalt-850" />
-          )}
-
           {leader && second ? (
-            <p className="mt-10 max-w-xl text-2xl font-semibold leading-snug md:text-[1.75rem]">
+            <p className="max-w-xl text-2xl font-semibold leading-snug md:text-[1.75rem]">
               {leader.wins} {leader.wins === 1 ? "win" : "wins"} from {rounds} races, and {points(leader.points - second.points)}{" "}
               points clear of {second.name} by the end.
             </p>

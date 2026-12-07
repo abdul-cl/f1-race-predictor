@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
+import { Headline } from "../components/Headline";
 import { LineChart, SERIES } from "../components/LineChart";
 import { SimField } from "../components/SimField";
 import { DriverTag, ErrorState, Loading, Page, ProbBar, SectionTitle, Select, TeamStripe } from "../components/ui";
@@ -31,7 +32,7 @@ export function Championship() {
           <p className="text-lg text-asphalt-300">
             The {season} championship{c ? `, after ${c.rounds_done} of ${c.rounds_total} rounds` : ""}.
           </p>
-          <h1 className="display mt-4 text-4xl sm:text-6xl xl:text-7xl">{told?.headline ?? " "}</h1>
+          <Headline className="display mt-4 text-4xl sm:text-6xl xl:text-7xl">{told?.headline ?? " "}</Headline>
           {told?.sub && <p className="mt-6 max-w-3xl text-xl leading-snug text-asphalt-300 md:text-2xl">{told.sub}</p>}
         </div>
         <div className="order-first shrink-0 lg:order-last">

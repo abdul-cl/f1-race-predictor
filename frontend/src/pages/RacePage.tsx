@@ -1,8 +1,10 @@
 import { Fragment, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
+import { Headline } from "../components/Headline";
 import { Factors } from "../components/Factors";
 import { Heatmap } from "../components/Heatmap";
+import { NightTrack } from "../components/NightTrack";
 import { RacePicker } from "../components/RacePicker";
 import { SimField } from "../components/SimField";
 import { DriverTag, ErrorState, Loading, Page, ProbBar, SectionTitle } from "../components/ui";
@@ -29,12 +31,20 @@ export function RacePage() {
   return (
     <Page>
       {/* the answer first, then the 20,000 races it comes from, then the whole field */}
-      <header className="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between">
+      <header className="relative isolate flex flex-col gap-8 lg:min-h-[52vh] lg:flex-row lg:items-start lg:justify-between">
+        {/* this race's circuit at night behind the answer, fading out at its edges */}
+        {r && (
+          <NightTrack
+            circuitId={r.circuit_id}
+            drivers={r.drivers}
+            className="absolute -top-24 right-[-12%] -z-10 hidden h-[150%] w-[80%] [mask-image:radial-gradient(ellipse_at_58%_50%,black_30%,transparent_70%)] md:block"
+          />
+        )}
         <div className="max-w-4xl">
           <p className="text-lg text-asphalt-300">
             {r ? <>{r.race_name}, {r.circuit_name}. {longDate(r.sessions?.race_start ?? r.date)}.</> : "Race prediction"}
           </p>
-          <h1 className="display mt-4 text-4xl sm:text-6xl xl:text-7xl">{story?.headline ?? " "}</h1>
+          <Headline className="display mt-4 text-4xl sm:text-6xl xl:text-7xl">{story?.headline ?? " "}</Headline>
           {story?.sub && <p className="mt-6 max-w-3xl text-xl leading-snug text-asphalt-300 md:text-2xl">{story.sub}</p>}
           {r && (
             <p className="mt-4 max-w-3xl text-asphalt-400">

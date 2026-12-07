@@ -2,6 +2,7 @@ import { scaleLinear } from "d3-scale";
 import { useState } from "react";
 import { Link } from "react-router";
 
+import { Headline } from "../components/Headline";
 import { LapStory } from "../components/LapStory";
 import { LineChart, SERIES } from "../components/LineChart";
 import { ErrorState, Loading, Page, ProbBar, Segmented, SectionTitle } from "../components/ui";
@@ -38,9 +39,9 @@ export function ModelPage() {
         <p className="text-lg text-asphalt-300">
           How it works. Gridcast is a neural network that ranks the whole field at once, then runs every race 20,000 times.
         </p>
-        <h1 className="display mt-4 text-4xl sm:text-6xl xl:text-7xl">
+        <Headline className="display mt-4 text-4xl sm:text-6xl xl:text-7xl">
           {race ? `Its favourite wins ${Math.round(race.winner_hit * 100)} races in 100` : "How it works"}
-        </h1>
+        </Headline>
         {race && r && (
           <p className="mt-6 max-w-3xl text-xl leading-snug text-asphalt-300 md:text-2xl">
             {grid ? `Whoever starts on pole wins ${Math.round(grid.winner_hit * 100)} in 100. ` : ""}

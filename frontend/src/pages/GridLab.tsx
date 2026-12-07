@@ -13,6 +13,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { Headline } from "../components/Headline";
 import ClickSpark, { type ClickSparkHandle } from "../components/bits/ClickSpark";
 import { Factors } from "../components/Factors";
 import { SimField } from "../components/SimField";
@@ -117,7 +118,7 @@ export function GridLab() {
           Grid Lab{circuitInfo ? `, ${circuitInfo.race_name}` : ""}. Drag the cars into any order (or focus one and use the
           arrow keys) and the race model replays it 20,000 times.
         </p>
-        <h1 className="display mt-4 text-4xl sm:text-6xl xl:text-7xl">{story?.headline || "Line them up"}</h1>
+        <Headline className="display mt-4 text-4xl sm:text-6xl xl:text-7xl">{story?.headline || "Line them up"}</Headline>
         {story?.sub && <p className="mt-6 max-w-3xl text-xl leading-snug text-asphalt-300 md:text-2xl">{story.sub}</p>}
       </header>
 

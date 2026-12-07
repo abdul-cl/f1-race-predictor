@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 
+import { Headline } from "../components/Headline";
 import { LineChart, SERIES } from "../components/LineChart";
 import { SimField } from "../components/SimField";
 import { DriverTag, ErrorState, Loading, Page, ProbBar, Segmented, SectionTitle, Select, TeamStripe } from "../components/ui";
@@ -72,7 +73,7 @@ export function Simulator() {
           Season simulator. Pick a season and a round: everything before it really happened, and the model plays out the rest
           thousands of times.
         </p>
-        <h1 className="display mt-4 text-4xl sm:text-6xl xl:text-7xl">{told?.headline ?? "Replay any season"}</h1>
+        <Headline className="display mt-4 text-4xl sm:text-6xl xl:text-7xl">{told?.headline ?? "Replay any season"}</Headline>
         {told?.sub && <p className="mt-6 max-w-3xl text-xl leading-snug text-asphalt-300 md:text-2xl">{told.sub}</p>}
       </header>
       {options.error && <ErrorState error={options.error} onRetry={() => options.refetch()} />}
