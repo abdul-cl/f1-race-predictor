@@ -194,7 +194,7 @@ function Calibration({ t }: { t: TaskReport }) {
   const bins = t.calibration;
   return (
     <figure>
-      <svg viewBox={`0 0 ${size} ${size}`} className="w-full max-w-[420px] rounded-lg bg-chart" role="img"
+      <svg viewBox={`0 0 ${size} ${size}`} className="w-full max-w-[28rem] rounded-lg bg-chart" role="img"
         aria-label="Calibration: predicted win probability against how often it happened">
         <g transform={`translate(${m},8)`}>
           {[0, 0.25, 0.5, 0.75, 1].map((v) => (

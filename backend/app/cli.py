@@ -5,6 +5,7 @@
     python -m app.cli train --live-only [--if-new-results]  retrain only the live models
     python -m app.cli predict-next                      save the next race's pre-race prediction
     python -m app.cli export                            write .npz (NumPy) copies of every .pt model
+    python -m app.cli upgrades                          FIA upgrade declarations -> data/snapshot/upgrades.csv
     python -m app.cli info                              what the snapshot and models contain
 
 Training needs PyTorch; refresh, predict-next and the API only need NumPy.
@@ -72,6 +73,26 @@ def cmd_export(args) -> None:
     print(f"exported {len(paths)} models to .npz")
 
 
+def cmd_upgrades(args) -> None:
+    """Download any missing FIA car presentation documents (slowly) and rebuild upgrades.csv."""
+    import pandas as pd
+
+    from . import config
+    from .sources import fia
+    from .store import DataStore, utcnow
+
+    store = DataStore()
+    store.load()
+    races = store.races[pd.to_datetime(store.races["date"]) <= pd.Timestamp(utcnow().date())]
+    try:
+        rows = fia.upgrade_rows(races, refetch_missing=args.retry_missing, progress=print, cached_only=args.cached_only)
+    except fia.RateLimited:
+        raise SystemExit("fia.com asked us to slow down; try again in a few minutes")
+    df = pd.DataFrame(rows).sort_values(["season", "round", "lineage"])
+    df.to_csv(config.SNAPSHOT_DIR / "upgrades.csv", index=False)
+    print(f"wrote {len(df)} rows for {df.groupby(['season', 'round']).ngroups} events to upgrades.csv")
+
+
 def cmd_tracks(args) -> None:
     from .tracks import OUT, build_tracks
 
@@ -120,6 +141,11 @@ def main(argv=None) -> None:
 
     p = sub.add_parser("export")
     p.set_defaults(func=cmd_export)
+
+    p = sub.add_parser("upgrades")
+    p.add_argument("--retry-missing", action="store_true", help="look again for events with no document")
+    p.add_argument("--cached-only", action="store_true", help="only use documents already downloaded")
+    p.set_defaults(func=cmd_upgrades)
 
     p = sub.add_parser("tracks")
     p.set_defaults(func=cmd_tracks)

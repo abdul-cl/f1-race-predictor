@@ -1,0 +1,633 @@
+season,round,team,lineage,parts,performance,circuit,reliability
+2024,2,BWT ALPINE F1 TEAM,enstone,0,0,0,0
+2024,2,VISA CASH APP RB F1 TEAM,faenza,4,1,3,0
+2024,2,SCUDERIA FERRARI,ferrari,2,0,2,0
+2024,2,MONEYGRAM HAAS F1 TEAM,haas,0,0,0,0
+2024,2,STAKE F1 TEAM KICK SAUBER,hinwil,0,0,0,0
+2024,2,MCLAREN F1 TEAM,mclaren,2,0,2,0
+2024,2,MERCEDES-AMG PETRONAS F1 TEAM,mercedes,1,1,0,0
+2024,2,ORACLE RED BULL RACING,red_bull,3,0,3,0
+2024,2,ASTON MARTIN ARAMCO COGNIZANT F1 TEAM,silverstone,2,1,1,0
+2024,2,WILLIAMS RACING,williams,2,0,2,0
+2024,3,BWT ALPINE F1 TEAM,enstone,1,0,1,0
+2024,3,VISA CASH APP RB FORMULA ONE TEAM,faenza,1,1,0,0
+2024,3,SCUDERIA FERRARI,ferrari,1,1,0,0
+2024,3,MONEYGRAM HAAS F1 TEAM,haas,0,0,0,0
+2024,3,KICK SAUBER F1 TEAM,hinwil,2,2,0,0
+2024,3,MCLAREN FORMULA 1 TEAM,mclaren,0,0,0,0
+2024,3,MERCEDES-AMG PETRONAS FORMULA ONE TEAM,mercedes,0,0,0,0
+2024,3,ORACLE RED BULL RACING,red_bull,0,0,0,0
+2024,3,ASTON MARTIN ARAMCO FORMULA ONE TEAM,silverstone,1,1,0,0
+2024,3,WILLIAMS RACING,williams,1,1,0,0
+2024,4,BWT ALPINE F1 TEAM,enstone,3,3,0,0
+2024,4,VISA CASH APP RB FORMULA ONE TEAM,faenza,2,2,0,0
+2024,4,SCUDERIA FERRARI,ferrari,2,1,1,0
+2024,4,MONEYGRAM HAAS F1 TEAM,haas,0,0,0,0
+2024,4,STAKE F1 TEAM KICK SAUBER,hinwil,1,1,0,0
+2024,4,MCLAREN FORMULA 1 TEAM,mclaren,1,0,1,0
+2024,4,MERCEDES-AMG PETRONAS F1 TEAM,mercedes,0,0,0,0
+2024,4,ORACLE RED BULL RACING,red_bull,4,3,1,0
+2024,4,ASTON MARTIN ARAMCO FORMULA ONE TEAM,silverstone,4,4,0,0
+2024,4,WILLIAMS RACING,williams,3,1,2,0
+2024,5,BWT ALPINE F1 TEAM,enstone,3,3,0,0
+2024,5,VISA CASH APP RB FORMULA ONE TEAM,faenza,1,1,0,0
+2024,5,SCUDERIA FERRARI,ferrari,0,0,0,0
+2024,5,MONEYGRAM HAAS F1 TEAM,haas,12,5,0,0
+2024,5,STAKE F1 TEAM KICK SAUBER,hinwil,0,0,0,0
+2024,5,MCLAREN FORMULA 1 TEAM,mclaren,0,0,0,0
+2024,5,MERCEDES-AMG PETRONAS F1 TEAM,mercedes,1,1,0,0
+2024,5,ORACLE RED BULL RACING,red_bull,0,0,0,0
+2024,5,ASTON MARTIN ARAMCO FORMULA ONE TEAM,silverstone,0,0,0,0
+2024,5,WILLIAMS RACING,williams,1,1,0,0
+2024,6,BWT ALPINE F1 TEAM,enstone,0,0,0,0
+2024,6,VISA CASH APP RB FORMULA ONE TEAM,faenza,2,2,0,0
+2024,6,SCUDERIA FERRARI,ferrari,0,0,0,0
+2024,6,MONEYGRAM HAAS F1 TEAM,haas,1,1,0,0
+2024,6,STAKE F1 TEAM KICK SAUBER,hinwil,2,0,2,0
+2024,6,MCLAREN FORMULA 1 TEAM,mclaren,10,9,1,0
+2024,6,MERCEDES-AMG PETRONAS F1 TEAM,mercedes,4,2,2,0
+2024,6,ORACLE RED BULL RACING,red_bull,1,0,0,1
+2024,6,ASTON MARTIN ARAMCO FORMULA ONE TEAM,silverstone,5,0,4,0
+2024,6,WILLIAMS RACING,williams,1,1,0,0
+2024,7,BWT ALPINE F1 TEAM,enstone,1,1,0,0
+2024,7,VISA CASH APP RB FORMULA ONE TEAM,faenza,0,0,0,0
+2024,7,SCUDERIA FERRARI,ferrari,7,7,0,0
+2024,7,MONEYGRAM HAAS F1 TEAM,haas,3,3,0,0
+2024,7,STAKE F1 TEAM KICK SAUBER,hinwil,1,1,0,0
+2024,7,MCLAREN FORMULA 1 TEAM,mclaren,2,0,2,0
+2024,7,MERCEDES-AMG PETRONAS F1 TEAM,mercedes,5,2,3,0
+2024,7,ORACLE RED BULL RACING,red_bull,5,4,1,0
+2024,7,ASTON MARTIN ARAMCO FORMULA ONE TEAM,silverstone,9,9,0,0
+2024,7,WILLIAMS RACING,williams,1,0,0,1
+2024,8,BWT ALPINE F1 TEAM,enstone,5,2,3,0
+2024,8,VISA CASH APP RB FORMULA ONE TEAM,faenza,4,1,3,0
+2024,8,SCUDERIA FERRARI,ferrari,1,0,1,0
+2024,8,MONEYGRAM HAAS F1 TEAM,haas,5,0,4,1
+2024,8,STAKE F1 TEAM KICK SAUBER,hinwil,5,1,4,0
+2024,8,MCLAREN FORMULA 1 TEAM,mclaren,2,0,2,0
+2024,8,MERCEDES-AMG PETRONAS FORMULA ONE TEAM,mercedes,4,2,2,0
+2024,8,ORACLE RED BULL RACING,red_bull,4,0,3,1
+2024,8,ASTON MARTIN ARAMCO FORMULA ONE TEAM,silverstone,2,2,0,0
+2024,8,WILLIAMS RACING,williams,3,0,3,0
+2024,9,BWT ALPINE F1 TEAM,enstone,0,0,0,0
+2024,9,VISA CASH APP RB FORMULA ONE TEAM,faenza,2,1,1,0
+2024,9,SCUDERIA FERRARI,ferrari,0,0,0,0
+2024,9,MONEYGRAM HAAS F1 TEAM,haas,1,0,1,0
+2024,9,STAKE F1 TEAM KICK SAUBER,hinwil,2,0,2,0
+2024,9,MCLAREN FORMULA 1 TEAM,mclaren,0,0,0,0
+2024,9,MERCEDES-AMG PETRONAS FORMULA ONE TEAM,mercedes,2,1,1,0
+2024,9,ORACLE RED BULL RACING,red_bull,2,1,0,1
+2024,9,ASTON MARTIN ARAMCO FORMULA ONE TEAM,silverstone,1,1,0,0
+2024,9,WILLIAMS RACING,williams,2,2,0,0
+2024,10,BWT ALPINE F1 TEAM,enstone,0,0,0,0
+2024,10,VISA CASH APP RB FORMULA ONE TEAM,faenza,6,4,2,0
+2024,10,SCUDERIA FERRARI,ferrari,7,6,1,0
+2024,10,MONEYGRAM HAAS F1 TEAM,haas,1,0,0,0
+2024,10,STAKE F1 TEAM KICK SAUBER,hinwil,2,2,0,0
+2024,10,MCLAREN FORMULA 1 TEAM,mclaren,0,0,0,0
+2024,10,MERCEDES-AMG PETRONAS FORMULA ONE TEAM,mercedes,0,0,0,0
+2024,10,ORACLE RED BULL RACING,red_bull,5,2,3,0
+2024,10,ASTON MARTIN ARAMCO FORMULA ONE TEAM,silverstone,3,3,0,0
+2024,10,WILLIAMS RACING,williams,0,0,0,0
+2024,11,BWT ALPINE F1 TEAM,enstone,0,0,0,0
+2024,11,VISA CASH APP RB FORMULA ONE TEAM,faenza,1,1,0,0
+2024,11,SCUDERIA FERRARI,ferrari,1,0,1,0
+2024,11,MONEYGRAM HAAS F1 TEAM,haas,0,0,0,0
+2024,11,STAKE F1 TEAM KICK SAUBER,hinwil,1,1,0,0
+2024,11,MCLAREN FORMULA 1 TEAM,mclaren,2,2,0,0
+2024,11,MERCEDES-AMG PETRONAS FORMULA ONE TEAM,mercedes,1,1,0,0
+2024,11,ORACLE RED BULL RACING,red_bull,0,0,0,0
+2024,11,ASTON MARTIN ARAMCO FORMULA ONE TEAM,silverstone,0,0,0,0
+2024,11,WILLIAMS RACING,williams,0,0,0,0
+2024,12,BWT ALPINE F1 TEAM,enstone,0,0,0,0
+2024,12,VISA CASH APP RB FORMULA ONE TEAM,faenza,1,1,0,0
+2024,12,SCUDERIA FERRARI,ferrari,0,0,0,0
+2024,12,MONEYGRAM HAAS F1 TEAM,haas,7,7,0,0
+2024,12,STAKE F1 TEAM KICK SAUBER,hinwil,1,1,0,0
+2024,12,MCLAREN FORMULA 1 TEAM,mclaren,5,0,5,0
+2024,12,MERCEDES-AMG PETRONAS FORMULA ONE TEAM,mercedes,4,1,3,0
+2024,12,ORACLE RED BULL RACING,red_bull,2,2,0,0
+2024,12,ASTON MARTIN ARAMCO FORMULA ONE TEAM,silverstone,2,2,0,0
+2024,12,WILLIAMS RACING,williams,0,0,0,0
+2024,13,BWT ALPINE F1 TEAM,enstone,1,0,1,0
+2024,13,VISA CASH APP RB FORMULA ONE TEAM,faenza,2,1,1,0
+2024,13,SCUDERIA FERRARI,ferrari,1,1,0,0
+2024,13,MONEYGRAM HAAS F1 TEAM,haas,2,0,2,0
+2024,13,STAKE F1 TEAM KICK SAUBER,hinwil,9,9,0,0
+2024,13,MCLAREN FORMULA 1 TEAM,mclaren,0,0,0,0
+2024,13,MERCEDES-AMG PETRONAS FORMULA ONE TEAM,mercedes,1,1,0,0
+2024,13,ORACLE RED BULL RACING,red_bull,5,3,2,0
+2024,13,ASTON MARTIN ARAMCO FORMULA ONE TEAM,silverstone,7,6,1,0
+2024,13,WILLIAMS RACING,williams,1,0,1,0
+2024,14,BWT Alpine F1 Team,enstone,6,2,4,0
+2024,14,Visa Cash App RB,faenza,3,0,3,0
+2024,14,SCUDERIA FERRARI,ferrari,2,0,2,0
+2024,14,MONEYGRAM HAAS F1 TEAM,haas,2,2,0,0
+2024,14,KICK F1 Team Sauber,hinwil,5,4,0,1
+2024,14,McLaren Racing,mclaren,3,0,3,0
+2024,14,Mercedes-AMG PETRONAS F1 Team,mercedes,5,4,1,0
+2024,14,Red Bull Racing,red_bull,0,0,0,0
+2024,14,Aston Martin Aramco F1 Team,silverstone,0,0,0,0
+2024,14,WILLIAMS RACING,williams,0,0,0,0
+2024,15,BWT Alpine F1 Team,enstone,2,2,0,0
+2024,15,Visa Cash App RB,faenza,1,1,0,0
+2024,15,SCUDERIA FERRARI,ferrari,0,0,0,0
+2024,15,MONEYGRAM HAAS F1 TEAM,haas,4,4,0,0
+2024,15,Stake F1 Team KICK Sauber,hinwil,0,0,0,0
+2024,15,McLaren Formula 1 Team,mclaren,6,4,2,0
+2024,15,Mercedes-AMG PETRONAS F1 Team,mercedes,0,0,0,0
+2024,15,ORACLE RED BULL RACING,red_bull,3,2,1,0
+2024,15,Aston Martin Aramco F1 Team,silverstone,0,0,0,0
+2024,15,Williams Racing,williams,5,5,0,0
+2024,16,BWT Alpine F1 Team,enstone,1,0,1,0
+2024,16,Visa Cash App RB,faenza,6,2,4,0
+2024,16,SCUDERIA FERRARI,ferrari,9,7,2,0
+2024,16,MONEYGRAM HAAS F1 TEAM,haas,2,1,1,0
+2024,16,Stake F1 Team KICK Sauber,hinwil,4,2,2,0
+2024,16,McLaren Formula 1 Team,mclaren,3,1,2,0
+2024,16,Mercedes-AMG PETRONAS F1 Team,mercedes,2,2,0,0
+2024,16,Red Bull Racing,red_bull,2,0,2,0
+2024,16,Aston Martin Aramco F1 Team,silverstone,3,1,2,0
+2024,16,Williams Racing,williams,3,0,3,0
+2024,17,BWT Alpine F1 Team,enstone,0,0,0,0
+2024,17,Visa Cash App RB,faenza,1,0,1,0
+2024,17,Scuderia Ferrari,ferrari,0,0,0,0
+2024,17,Moneygram Haas F1 Team,haas,0,0,0,0
+2024,17,Stake F1 Team KICK Sauber,hinwil,0,0,0,0
+2024,17,McLaren Formula 1 Team,mclaren,0,0,0,0
+2024,17,Mercedes-AMG PETRONAS F1 Team,mercedes,0,0,0,0
+2024,17,Red Bull Racing,red_bull,1,1,0,0
+2024,17,Aston Martin Aramco F1 Team,silverstone,1,1,0,0
+2024,17,Williams Racing,williams,0,0,0,0
+2024,18,BWT Alpine F1 Team,enstone,1,1,0,0
+2024,18,Visa Cash App RB,faenza,1,0,1,0
+2024,18,SCUDERIA FERRARI,ferrari,1,1,0,0
+2024,18,MONEYGRAM HAAS F1 TEAM,haas,0,0,0,0
+2024,18,Stake F1 Team KICK Sauber,hinwil,0,0,0,0
+2024,18,McLaren Formula 1 Team,mclaren,1,0,1,0
+2024,18,Mercedes-AMG PETRONAS F1 Team,mercedes,0,0,0,0
+2024,18,Red Bull Racing,red_bull,1,0,1,0
+2024,18,Aston Martin Aramco F1 Team,silverstone,1,0,1,0
+2024,18,Williams Racing,williams,1,1,0,0
+2024,19,BWT Alpine F1 Team,enstone,4,4,0,0
+2024,19,Visa Cash App RB,faenza,1,1,0,0
+2024,19,SCUDERIA FERRARI,ferrari,0,0,0,0
+2024,19,MONEYGRAM HAAS F1 TEAM,haas,7,5,2,0
+2024,19,Stake F1 Team KICK Sauber,hinwil,4,4,0,0
+2024,19,McLaren Formula 1 Team,mclaren,7,4,3,0
+2024,19,Mercedes-AMG PETRONAS F1 Team,mercedes,6,4,2,0
+2024,19,Red Bull Racing,red_bull,2,1,1,0
+2024,19,Aston Martin Aramco F1 Team,silverstone,6,6,0,0
+2024,19,WILLIAMS,williams,0,0,0,0
+2024,20,BWT Alpine F1 Team,enstone,0,0,0,0
+2024,20,Visa Cash App RB,faenza,4,2,2,0
+2024,20,SCUDERIA FERRARI,ferrari,1,0,1,0
+2024,20,MONEYGRAM HAAS F1 TEAM,haas,0,0,0,0
+2024,20,Stake F1 Team KICK Sauber,hinwil,0,0,0,0
+2024,20,McLaren Formula 1 Team,mclaren,3,1,2,0
+2024,20,Mercedes-AMG PETRONAS F1 Team,mercedes,0,0,0,0
+2024,20,Red Bull Racing,red_bull,2,0,2,0
+2024,20,Aston Martin Aramco F1 Team,silverstone,0,0,0,0
+2024,20,Williams Racing,williams,2,0,2,0
+2024,21,BWT Alpine F1 Team,enstone,0,0,0,0
+2024,21,Visa Cash App RB,faenza,0,0,0,0
+2024,21,SCUDERIA FERRARI,ferrari,0,0,0,0
+2024,21,MONEYGRAM HAAS F1 TEAM,haas,0,0,0,0
+2024,21,Stake F1 Team KICK Sauber,hinwil,2,1,1,0
+2024,21,McLaren Formula 1 Team,mclaren,3,0,3,0
+2024,21,Mercedes-AMG PETRONAS F1 Team,mercedes,0,0,0,0
+2024,21,Red Bull Racing,red_bull,0,0,0,0
+2024,21,Aston Martin Aramco F1 Team,silverstone,0,0,0,0
+2024,21,Williams Racing,williams,0,0,0,0
+2024,22,BWT Alpine F1 Team,enstone,1,1,0,0
+2024,22,Visa Cash App RB,faenza,4,2,1,0
+2024,22,SCUDERIA FERRARI,ferrari,4,3,1,0
+2024,22,MONEYGRAM HAAS F1 TEAM,haas,1,1,0,0
+2024,22,Stake F1 Team KICK Sauber,hinwil,4,4,0,0
+2024,22,McLaren Formula 1 Team,mclaren,1,0,1,0
+2024,22,Mercedes-AMG PETRONAS F1 Team,mercedes,1,0,1,0
+2024,22,Red Bull Racing,red_bull,2,1,1,0
+2024,22,Aston Martin Aramco F1 Team,silverstone,1,0,1,0
+2024,22,Williams Racing,williams,0,0,0,0
+2024,23,BWT Alpine F1 Team,enstone,2,2,0,0
+2024,23,Visa Cash App RB,faenza,0,0,0,0
+2024,23,SCUDERIA FERRARI,ferrari,0,0,0,0
+2024,23,MONEYGRAM HAAS F1 TEAM,haas,0,0,0,0
+2024,23,KICK Sauber F1 Team,hinwil,1,0,1,0
+2024,23,McLaren Formula 1 Team,mclaren,0,0,0,0
+2024,23,Mercedes-AMG PETRONAS F1 Team,mercedes,0,0,0,0
+2024,23,Red Bull Racing,red_bull,0,0,0,0
+2024,23,Aston Martin Aramco F1 Team,silverstone,0,0,0,0
+2024,23,Williams Racing,williams,0,0,0,0
+2024,24,BWT Alpine F1 Team,enstone,0,0,0,0
+2024,24,Visa Cash App RB,faenza,1,1,0,0
+2024,24,SCUDERIA FERRARI,ferrari,0,0,0,0
+2024,24,MONEYGRAM HAAS F1 TEAM,haas,0,0,0,0
+2024,24,KICK Sauber F1 Team,hinwil,2,2,0,0
+2024,24,McLaren Formula 1 Team,mclaren,0,0,0,0
+2024,24,Mercedes-AMG PETRONAS F1 Team,mercedes,0,0,0,0
+2024,24,Red Bull Racing,red_bull,0,0,0,0
+2024,24,Aston Martin Aramco F1 Team,silverstone,0,0,0,0
+2024,24,Williams Racing,williams,0,0,0,0
+2025,1,BWT Alpine F1 Team,enstone,6,6,0,0
+2025,1,Visa Cash App RB,faenza,3,2,0,0
+2025,1,SCUDERIA FERRARI HP,ferrari,3,3,0,0
+2025,1,MONEYGRAM HAAS F1 TEAM,haas,13,13,0,0
+2025,1,KICK Sauber F1 Team,hinwil,6,6,0,0
+2025,1,McLaren Formula 1 Team,mclaren,4,1,3,0
+2025,1,Mercedes-AMG PETRONAS F1 Team,mercedes,6,6,0,0
+2025,1,Red Bull Racing,red_bull,17,10,0,1
+2025,1,Aston Martin Aramco F1 Team,silverstone,12,12,0,0
+2025,1,ATLASSIAN WILLIAMS RACING,williams,5,3,2,0
+2025,2,BWT Alpine F1 Team,enstone,0,0,0,0
+2025,2,Visa Cash App RB,faenza,2,0,2,0
+2025,2,SCUDERIA FERRARI HP,ferrari,0,0,0,0
+2025,2,MoneyGram Haas F1 Team,haas,0,0,0,0
+2025,2,Stake F1 Team KICK Sauber,hinwil,1,1,0,0
+2025,2,McLaren Formula 1 Team,mclaren,1,1,0,0
+2025,2,Mercedes-AMG PETRONAS F1 Team,mercedes,0,0,0,0
+2025,2,Red Bull Racing,red_bull,0,0,0,0
+2025,2,Aston Martin Aramco F1 Team,silverstone,0,0,0,0
+2025,2,ATLASSIAN WILLIAMS RACING,williams,1,0,1,0
+2025,3,BWT Alpine F1 Team,enstone,1,1,0,0
+2025,3,Visa Cash App Racing Bulls,faenza,1,1,0,0
+2025,3,SCUDERIA FERRARI HP,ferrari,0,0,0,0
+2025,3,Stake F1 Team KICK Sauber,hinwil,3,3,0,0
+2025,3,McLaren Formula 1 Team,mclaren,0,0,0,0
+2025,3,Red Bull Racing,red_bull,3,1,0,2
+2025,3,Aston Martin Aramco F1 Team,silverstone,0,0,0,0
+2025,3,ATLASSIAN WILLIAMS RACING,williams,2,2,0,0
+2025,4,BWT Alpine F1 Team,enstone,0,0,0,0
+2025,4,Visa Cash App Racing Bulls,faenza,0,0,0,0
+2025,4,SCUDERIA FERRARI HP,ferrari,5,5,0,0
+2025,4,MONEYGRAM HAAS F1 TEAM,haas,1,0,1,0
+2025,4,Stake F1 Team KICK Sauber,hinwil,0,0,0,0
+2025,4,McLaren Formula 1 Team,mclaren,1,1,0,0
+2025,4,Mercedes-AMG PETRONAS F1 Team,mercedes,0,0,0,0
+2025,4,Red Bull Racing,red_bull,2,1,0,0
+2025,4,Aston Martin Aramco F1 Team,silverstone,0,0,0,0
+2025,4,Atlassian Williams Racing,williams,0,0,0,0
+2025,5,BWT Alpine F1 Team,enstone,0,0,0,0
+2025,5,Visa Cash App Racing Bulls,faenza,3,0,3,0
+2025,5,SCUDERIA FERRARI HP,ferrari,3,3,0,0
+2025,5,MONEYGRAM HAAS F1 TEAM,haas,2,0,2,0
+2025,5,Stake F1 Team KICK Sauber,hinwil,5,1,4,0
+2025,5,McLaren Formula 1 Team,mclaren,2,2,0,0
+2025,5,Mercedes-AMG PETRONAS F1 Team,mercedes,0,0,0,0
+2025,5,Red Bull Racing,red_bull,2,1,0,1
+2025,5,Aston Martin Aramco F1 Team,silverstone,1,0,1,0
+2025,5,Atlassian Williams Racing,williams,0,0,0,0
+2025,6,BWT Alpine F1 Team,enstone,2,2,0,0
+2025,6,Visa Cash App Racing Bulls,faenza,0,0,0,0
+2025,6,SCUDERIA FERRARI HP,ferrari,0,0,0,0
+2025,6,MoneyGram Haas F1 Team,haas,0,0,0,0
+2025,6,Stake F1 Team KICK Sauber,hinwil,1,1,0,0
+2025,6,McLaren Formula 1 Team,mclaren,0,0,0,0
+2025,6,Mercedes-AMG PETRONAS F1 Team,mercedes,2,0,2,0
+2025,6,Red Bull Racing,red_bull,2,2,0,0
+2025,6,Aston Martin Aramco F1 Team,silverstone,3,0,3,0
+2025,6,ATLASSIAN WILLIAMS RACING,williams,1,0,1,0
+2025,7,BWT Alpine F1 Team,enstone,2,2,0,0
+2025,7,Visa Cash App Racing Bulls,faenza,2,2,0,0
+2025,7,SCUDERIA FERRARI HP,ferrari,3,1,1,0
+2025,7,MONEYGRAM HAAS F1 TEAM,haas,5,5,0,0
+2025,7,Stake F1 Team KICK Sauber,hinwil,0,0,0,0
+2025,7,McLaren Formula 1 Team,mclaren,4,1,2,1
+2025,7,Mercedes-AMG PETRONAS F1 Team,mercedes,3,2,1,0
+2025,7,Red Bull Racing,red_bull,3,3,0,0
+2025,7,Aston Martin Aramco F1 Team,silverstone,7,7,0,0
+2025,7,Atlassian Williams Racing,williams,0,0,0,0
+2025,8,BWT Alpine F1 Team,enstone,3,1,2,0
+2025,8,Visa Cash App Racing Bulls,faenza,3,0,3,0
+2025,8,SCUDERIA FERRARI HP,ferrari,4,0,2,0
+2025,8,MONEYGRAM HAAS F1 TEAM,haas,5,3,2,0
+2025,8,Stake F1 Team KICK Sauber,hinwil,2,0,2,0
+2025,8,McLaren Formula 1 Team,mclaren,5,1,4,0
+2025,8,Mercedes-AMG PETRONAS F1 Team,mercedes,0,0,0,0
+2025,8,Red Bull Racing,red_bull,3,1,0,2
+2025,8,Aston Martin Aramco F1 Team,silverstone,3,0,3,0
+2025,8,ATLASSIAN WILLIAMS RACING,williams,4,1,3,0
+2025,9,BWT Alpine F1 Team,enstone,2,2,0,0
+2025,9,Visa Cash App Racing Bulls,faenza,3,3,0,0
+2025,9,SCUDERIA FERRARI HP,ferrari,2,1,1,0
+2025,9,MONEYGRAM HAAS F1 TEAM,haas,1,1,0,0
+2025,9,KICK Sauber F1 Team,hinwil,3,3,0,0
+2025,9,McLaren Formula 1 Team,mclaren,0,0,0,0
+2025,9,Mercedes-AMG PETRONAS F1 Team,mercedes,4,3,1,0
+2025,9,Red Bull Racing,red_bull,1,1,0,0
+2025,9,Aston Martin Aramco F1 Team,silverstone,1,1,0,0
+2025,9,ATLASSIAN WILLIAMS RACING,williams,3,1,2,0
+2025,10,BWT Alpine F1 Team,enstone,1,0,1,0
+2025,10,Visa Cash App Racing Bulls,faenza,2,1,1,0
+2025,10,SCUDERIA FERRARI HP,ferrari,0,0,0,0
+2025,10,MoneyGram Haas F1 Team,haas,0,0,0,0
+2025,10,Stake F1 Team KICK Sauber,hinwil,0,0,0,0
+2025,10,McLaren Formula 1 Team,mclaren,3,2,1,0
+2025,10,Mercedes-AMG PETRONAS F1 Team,mercedes,2,1,1,0
+2025,10,Red Bull Racing,red_bull,0,0,0,0
+2025,10,Aston Martin Aramco F1 Team,silverstone,1,0,1,0
+2025,10,ATLASSIAN WILLIAMS RACING,williams,0,0,0,0
+2025,11,BWT Alpine F1 Team,enstone,0,0,0,0
+2025,11,Visa Cash App Racing Bulls,faenza,2,1,1,0
+2025,11,SCUDERIA FERRARI HP,ferrari,4,4,0,0
+2025,11,MoneyGram Haas F1 Team,haas,0,0,0,0
+2025,11,Stake F1 Team KICK Sauber,hinwil,2,2,0,0
+2025,11,McLaren Formula 1 Team,mclaren,3,3,0,0
+2025,11,Mercedes-AMG PETRONAS F1 Team,mercedes,2,0,2,0
+2025,11,Red Bull Racing,red_bull,1,1,0,0
+2025,11,Aston Martin Aramco F1 Team,silverstone,0,0,0,0
+2025,11,ATLASSIAN WILLIAMS RACING,williams,0,0,0,0
+2025,12,BWT Alpine F1 Team,enstone,0,0,0,0
+2025,12,Visa Cash App Racing Bulls,faenza,1,0,1,0
+2025,12,SCUDERIA FERRARI HP,ferrari,0,0,0,0
+2025,12,MONEYGRAM HAAS F1 TEAM,haas,4,4,0,0
+2025,12,Stake F1 Team KICK Sauber,hinwil,2,1,1,0
+2025,12,McLaren Formula 1 Team,mclaren,2,2,0,0
+2025,12,Mercedes-AMG PETRONAS F1 Team,mercedes,0,0,0,0
+2025,12,Red Bull Racing,red_bull,2,2,0,0
+2025,12,Aston Martin Aramco F1 Team,silverstone,4,4,0,0
+2025,12,ATLASSIAN WILLIAMS RACING,williams,1,1,0,0
+2025,13,BWT Alpine F1 Team,enstone,2,0,2,0
+2025,13,Visa Cash App Racing Bulls,faenza,3,2,1,0
+2025,13,SCUDERIA FERRARI HP,ferrari,3,2,1,0
+2025,13,MoneyGram Haas F1 Team,haas,0,0,0,0
+2025,13,KICK Sauber F1 Team,hinwil,0,0,0,0
+2025,13,McLaren Formula 1 Team,mclaren,1,0,1,0
+2025,13,Mercedes-AMG PETRONAS F1 Team,mercedes,2,2,0,0
+2025,13,Red Bull Racing,red_bull,5,2,0,2
+2025,13,Aston Martin Aramco F1 Team,silverstone,5,2,3,0
+2025,13,ATLASSIAN WILLIAMS RACING,williams,4,4,0,0
+2025,14,BWT Alpine F1 Team,enstone,0,0,0,0
+2025,14,Visa Cash App Racing Bulls,faenza,2,1,1,0
+2025,14,SCUDERIA FERRARI HP,ferrari,0,0,0,0
+2025,14,MoneyGram Haas F1 Team,haas,0,0,0,0
+2025,14,Stake F1 Team KICK Sauber,hinwil,0,0,0,0
+2025,14,McLaren Formula 1 Team,mclaren,0,0,0,0
+2025,14,Mercedes-AMG PETRONAS F1 Team,mercedes,0,0,0,0
+2025,14,Red Bull Racing,red_bull,2,1,0,1
+2025,14,Aston Martin Aramco F1 Team,silverstone,1,0,1,0
+2025,14,ATLASSIAN WILLIAMS RACING,williams,0,0,0,0
+2025,15,BWT Alpine F1 Team,enstone,1,1,0,0
+2025,15,Visa Cash App Racing Bulls,faenza,0,0,0,0
+2025,15,SCUDERIA FERRARI HP,ferrari,0,0,0,0
+2025,15,MoneyGram Haas F1 Team,haas,0,0,0,0
+2025,15,KICK Sauber F1 Team,hinwil,1,1,0,0
+2025,15,McLaren Formula 1 Team,mclaren,0,0,0,0
+2025,15,Mercedes-AMG PETRONAS F1 Team,mercedes,0,0,0,0
+2025,15,Red Bull Racing,red_bull,1,1,0,0
+2025,15,Aston Martin Aramco F1 Team,silverstone,0,0,0,0
+2025,15,ATLASSIAN WILLIAMS RACING,williams,0,0,0,0
+2025,16,BWT Alpine F1 Team,enstone,0,0,0,0
+2025,16,Visa Cash App Racing Bulls,faenza,4,2,2,0
+2025,16,SCUDERIA FERRARI HP,ferrari,3,2,1,0
+2025,16,MONEYGRAM HAAS F1 TEAM,haas,1,0,1,0
+2025,16,Stake F1 Team KICK Sauber,hinwil,0,0,0,0
+2025,16,McLaren Formula 1 Team,mclaren,5,1,4,0
+2025,16,Mercedes-AMG PETRONAS F1 Team,mercedes,3,3,0,0
+2025,16,Red Bull Racing,red_bull,4,4,0,0
+2025,16,Aston Martin Aramco F1 Team,silverstone,1,0,1,0
+2025,16,ATLASSIAN WILLIAMS RACING,williams,2,1,1,0
+2025,17,BWT Alpine F1 Team,enstone,0,0,0,0
+2025,17,Visa Cash App Racing Bulls,faenza,2,0,2,0
+2025,17,SCUDERIA FERRARI HP,ferrari,1,0,1,0
+2025,17,MoneyGram Haas F1 Team,haas,0,0,0,0
+2025,17,Stake F1 Team KICK Sauber,hinwil,0,0,0,0
+2025,17,McLaren Formula 1 Team,mclaren,0,0,0,0
+2025,17,Mercedes-AMG PETRONAS F1 Team,mercedes,1,1,0,0
+2025,17,Red Bull Racing,red_bull,1,1,0,0
+2025,17,Aston Martin Aramco F1 Team,silverstone,0,0,0,0
+2025,17,ATLASSIAN WILLIAMS RACING,williams,0,0,0,0
+2025,18,BWT Alpine F1 Team,enstone,0,0,0,0
+2025,18,Visa Cash App Racing Bulls,faenza,0,0,0,0
+2025,18,SCUDERIA FERRARI HP,ferrari,0,0,0,0
+2025,18,MoneyGram Haas F1 Team,haas,0,0,0,0
+2025,18,Stake F1 Team KICK Sauber,hinwil,0,0,0,0
+2025,18,McLaren Formula 1 Team,mclaren,0,0,0,0
+2025,18,Mercedes-AMG PETRONAS F1 Team,mercedes,1,1,0,0
+2025,18,Red Bull Racing,red_bull,2,1,0,1
+2025,18,Aston Martin Aramco F1 Team,silverstone,0,0,0,0
+2025,18,ATLASSIAN WILLIAMS RACING,williams,0,0,0,0
+2025,19,BWT Alpine F1 Team,enstone,0,0,0,0
+2025,19,Visa Cash App Racing Bulls,faenza,0,0,0,0
+2025,19,SCUDERIA FERRARI HP,ferrari,0,0,0,0
+2025,19,MONEYGRAM HAAS F1 TEAM,haas,5,5,0,0
+2025,19,Stake F1 Team KICK Sauber,hinwil,0,0,0,0
+2025,19,McLaren Formula 1 Team,mclaren,0,0,0,0
+2025,19,Mercedes-AMG PETRONAS F1 Team,mercedes,1,1,0,0
+2025,19,Red Bull Racing,red_bull,0,0,0,0
+2025,19,Aston Martin Aramco F1 Team,silverstone,0,0,0,0
+2025,19,ATLASSIAN WILLIAMS RACING,williams,0,0,0,0
+2025,20,BWT Alpine F1 Team,enstone,1,0,1,0
+2025,20,Visa Cash App Racing Bulls,faenza,2,0,2,0
+2025,20,SCUDERIA FERRARI HP,ferrari,2,0,2,0
+2025,20,MoneyGram Haas F1 Team,haas,0,0,0,0
+2025,20,Stake F1 Team KICK Sauber,hinwil,1,0,1,0
+2025,20,McLaren Formula 1 Team,mclaren,0,0,0,0
+2025,20,Mercedes-AMG PETRONAS F1 Team,mercedes,0,0,0,0
+2025,20,Red Bull Racing,red_bull,4,0,0,2
+2025,20,Aston Martin Aramco F1 Team,silverstone,0,0,0,0
+2025,20,ATLASSIAN WILLIAMS RACING,williams,1,0,1,0
+2025,21,BWT Alpine F1 Team,enstone,0,0,0,0
+2025,21,Visa Cash App Racing Bulls,faenza,0,0,0,0
+2025,21,SCUDERIA FERRARI HP,ferrari,0,0,0,0
+2025,21,MoneyGram Haas F1 Team,haas,0,0,0,0
+2025,21,Stake F1 Team KICK Sauber,hinwil,0,0,0,0
+2025,21,McLaren Formula 1 Team,mclaren,0,0,0,0
+2025,21,Mercedes-AMG PETRONAS F1 Team,mercedes,0,0,0,0
+2025,21,Red Bull Racing,red_bull,0,0,0,0
+2025,21,Aston Martin Aramco F1 Team,silverstone,0,0,0,0
+2025,21,ATLASSIAN WILLIAMS RACING,williams,0,0,0,0
+2025,22,BWT Alpine F1 Team,enstone,0,0,0,0
+2025,22,Visa Cash App Racing Bulls,faenza,1,0,1,0
+2025,22,SCUDERIA FERRARI HP,ferrari,0,0,0,0
+2025,22,MoneyGram Haas F1 Team,haas,0,0,0,0
+2025,22,Stake F1 Team KICK Sauber,hinwil,0,0,0,0
+2025,22,McLaren Formula 1 Team,mclaren,2,0,2,0
+2025,22,Mercedes-AMG PETRONAS F1 Team,mercedes,0,0,0,0
+2025,22,Red Bull Racing,red_bull,1,0,0,0
+2025,22,Aston Martin Aramco F1 Team,silverstone,0,0,0,0
+2025,22,ATLASSIAN WILLIAMS RACING,williams,0,0,0,0
+2025,23,BWT Alpine F1 Team,enstone,0,0,0,0
+2025,23,Visa Cash App Racing Bulls,faenza,1,0,1,0
+2025,23,SCUDERIA FERRARI HP,ferrari,0,0,0,0
+2025,23,MoneyGram Haas F1 Team,haas,0,0,0,0
+2025,23,KICK Sauber F1 Team,hinwil,0,0,0,0
+2025,23,McLaren Formula 1 Team,mclaren,0,0,0,0
+2025,23,Mercedes-AMG PETRONAS F1 Team,mercedes,0,0,0,0
+2025,23,Red Bull Racing,red_bull,0,0,0,0
+2025,23,Aston Martin Aramco F1 Team,silverstone,0,0,0,0
+2025,23,ATLASSIAN WILLIAMS RACING,williams,0,0,0,0
+2025,24,BWT Alpine F1 Team,enstone,0,0,0,0
+2025,24,Visa Cash App Racing Bulls,faenza,0,0,0,0
+2025,24,SCUDERIA FERRARI HP,ferrari,0,0,0,0
+2025,24,MoneyGram Haas F1 Team,haas,0,0,0,0
+2025,24,KICK Sauber F1 Team,hinwil,0,0,0,0
+2025,24,McLaren Formula 1 Team,mclaren,0,0,0,0
+2025,24,Mercedes-AMG PETRONAS F1 Team,mercedes,0,0,0,0
+2025,24,Red Bull Racing,red_bull,0,0,0,0
+2025,24,Aston Martin Aramco F1 Team,silverstone,0,0,0,0
+2025,24,ATLASSIAN WILLIAMS RACING,williams,0,0,0,0
+2026,1,Cadillac,cadillac,3,3,0,0
+2026,1,BWT Alpine F1 Team,enstone,3,3,0,0
+2026,1,Visa Cash App Racing Bulls,faenza,4,3,1,0
+2026,1,Scuderia Ferrari HP,ferrari,3,3,0,0
+2026,1,HAAS,haas,7,7,0,0
+2026,1,Audi Revolut F1 Team,hinwil,3,3,0,0
+2026,1,McLaren Mastercard F1 Team,mclaren,3,3,0,0
+2026,1,Mercedes-AMG PETRONAS F1 Team,mercedes,3,3,0,0
+2026,1,Oracle Red Bull Racing,red_bull,3,3,0,0
+2026,1,Aston Martin Aramco F1 Team,silverstone,8,7,0,0
+2026,1,ATLASSIAN WILLIAMS F1,williams,0,0,0,0
+2026,2,Cadillac,cadillac,2,1,0,0
+2026,2,BWT Alpine F1 Team,enstone,0,0,0,0
+2026,2,Visa Cash App Racing Bulls,faenza,1,1,0,0
+2026,2,Scuderia Ferrari HP,ferrari,1,1,0,0
+2026,2,TGR HAAS F1 TEAM,haas,1,1,0,0
+2026,2,Audi Revolut F1 Team,hinwil,2,2,0,0
+2026,2,McLaren Mastercard F1 Team,mclaren,0,0,0,0
+2026,2,Mercedes-AMG PETRONAS F1 Team,mercedes,0,0,0,0
+2026,2,Oracle Red Bull Racing,red_bull,0,0,0,0
+2026,2,Aston Martin Aramco F1 Team,silverstone,0,0,0,0
+2026,3,Cadillac,cadillac,2,2,0,0
+2026,3,BWT Alpine F1 Team,enstone,3,3,0,0
+2026,3,Visa Cash App Racing Bulls,faenza,0,0,0,0
+2026,3,Scuderia Ferrari HP,ferrari,2,2,0,0
+2026,3,TGR HAAS F1 TEAM,haas,1,1,0,0
+2026,3,Audi Revolut F1 Team,hinwil,0,0,0,0
+2026,3,McLaren Mastercard F1 Team,mclaren,0,0,0,0
+2026,3,Mercedes-AMG PETRONAS F1 Team,mercedes,0,0,0,0
+2026,3,Oracle Red Bull Racing.,red_bull,4,3,1,0
+2026,3,Aston Martin Aramco F1 Team,silverstone,3,3,0,0
+2026,3,Atlassian Williams F1 Team,williams,1,1,0,0
+2026,4,Cadillac,cadillac,9,9,0,0
+2026,4,BWT Alpine F1 Team,enstone,6,6,0,0
+2026,4,Visa Cash App Racing Bulls,faenza,6,5,1,0
+2026,4,Scuderia Ferrari HP,ferrari,11,11,0,0
+2026,4,TGR HAAS F1 TEAM,haas,1,1,0,0
+2026,4,Audi Revolut F1 Team,hinwil,2,2,0,0
+2026,4,McLaren Mastercard F1 Team,mclaren,7,6,1,0
+2026,4,Mercedes-AMG PETRONAS F1 Team,mercedes,2,2,0,0
+2026,4,Oracle Red Bull Racing.,red_bull,7,6,0,1
+2026,4,Aston Martin Aramco F1 Team,silverstone,0,0,0,0
+2026,4,Atlassian Williams F1 Team,williams,7,7,0,0
+2026,5,Cadillac,cadillac,2,2,0,0
+2026,5,BWT Alpine F1 Team,enstone,2,2,0,0
+2026,5,Visa Cash App Racing Bulls,faenza,4,4,0,0
+2026,5,SCUDERIA FERRARI HP,ferrari,0,0,0,0
+2026,5,HAAS,haas,5,5,0,0
+2026,5,Audi Revolut F1 Team,hinwil,4,2,2,0
+2026,5,McLaren Mastercard F1 Team,mclaren,7,6,1,0
+2026,5,Mercedes-AMG PETRONAS F1 Team,mercedes,8,7,1,0
+2026,5,Oracle Red Bull Racing.,red_bull,4,1,0,2
+2026,5,Aston Martin Aramco F1 Team,silverstone,0,0,0,0
+2026,5,Williams,williams,3,2,1,0
+2026,6,Cadillac,cadillac,2,2,0,0
+2026,6,BWT Alpine F1 Team,enstone,1,1,0,0
+2026,6,Visa Cash App Racing Bulls,faenza,2,1,1,0
+2026,6,SCUDERIA FERRARI HP,ferrari,3,0,3,0
+2026,6,HAAS,haas,3,3,0,0
+2026,6,Audi Revolut F1 Team,hinwil,4,2,2,0
+2026,6,McLaren Mastercard F1 Team,mclaren,6,2,2,2
+2026,6,Mercedes-AMG PETRONAS F1 Team,mercedes,1,1,0,0
+2026,6,Oracle Red Bull Racing.,red_bull,4,1,0,3
+2026,6,Aston Martin Aramco F1 Team,silverstone,3,2,1,0
+2026,6,Williams,williams,2,2,0,0
+2026,7,Cadillac,cadillac,2,2,0,0
+2026,7,BWT Alpine F1 Team,enstone,0,0,0,0
+2026,7,Visa Cash App Racing Bulls,faenza,2,1,1,0
+2026,7,SCUDERIA FERRARI HP,ferrari,8,3,0,0
+2026,7,TGR HAAS F1 Team,haas,1,1,0,0
+2026,7,Audi Revolut F1 Team,hinwil,0,0,0,0
+2026,7,McLaren Mastercard F1 Team,mclaren,1,1,0,0
+2026,7,Mercedes-AMG PETRONAS F1 Team,mercedes,1,1,0,0
+2026,7,Oracle Red Bull Racing.,red_bull,2,0,0,0
+2026,7,Aston Martin Aramco F1 Team,silverstone,0,0,0,0
+2026,7,Williams,williams,1,1,0,0
+2026,8,Cadillac,cadillac,10,10,0,0
+2026,8,BWT Alpine F1 Team,enstone,5,5,0,0
+2026,8,Visa Cash App Racing Bulls,faenza,2,2,0,0
+2026,8,Scuderia Ferrari HP,ferrari,4,3,0,0
+2026,8,TGR HAAS F1 TEAM,haas,3,1,2,0
+2026,8,Audi Revolut F1 Team,hinwil,7,7,0,0
+2026,8,McLaren Mastercard F1 Team,mclaren,2,2,0,0
+2026,8,Mercedes-AMG PETRONAS F1 Team,mercedes,2,1,0,0
+2026,8,Oracle Red Bull Racing.,red_bull,7,5,0,2
+2026,8,Aston Martin Aramco F1 Team,silverstone,0,0,0,0
+2026,8,Williams,williams,0,0,0,0
+2026,9,Cadillac,cadillac,0,0,0,0
+2026,9,BWT Alpine F1 Team,enstone,0,0,0,0
+2026,9,Visa Cash App Racing Bulls,faenza,2,2,0,0
+2026,9,SCUDERIA FERRARI HP,ferrari,1,1,0,0
+2026,9,TGR HAAS F1 TEAM,haas,2,2,0,0
+2026,9,Audi Revolut F1 Team,hinwil,0,0,0,0
+2026,9,McLaren Mastercard F1 Team,mclaren,2,2,0,0
+2026,9,Mercedes-AMG PETRONAS F1 Team,mercedes,0,0,0,0
+2026,9,Oracle Red Bull Racing.,red_bull,1,1,0,0
+2026,9,Aston Martin Aramco F1 Team,silverstone,0,0,0,0
+2026,9,Williams,williams,1,1,0,0
+2026,10,Cadillac,cadillac,1,1,0,0
+2026,10,BWT Alpine F1 Team,enstone,1,1,0,0
+2026,10,Visa Cash App Racing Bulls,faenza,4,4,0,0
+2026,10,SCUDERIA FERRARI HP,ferrari,0,0,0,0
+2026,10,TGR HAAS F1 TEAM,haas,6,4,2,0
+2026,10,Audi Revolut F1 Team,hinwil,3,1,2,0
+2026,10,McLaren Mastercard F1 Team,mclaren,2,1,1,0
+2026,10,Mercedes-AMG PETRONAS F1 Team,mercedes,3,2,1,0
+2026,10,Oracle Red Bull Racing.,red_bull,1,1,0,0
+2026,10,Aston Martin Aramco F1 Team,silverstone,0,0,0,0
+2026,10,Williams,williams,4,1,3,0
+2026,11,Cadillac,cadillac,1,1,0,0
+2026,11,BWT Alpine F1 Team,enstone,0,0,0,0
+2026,11,Visa Cash App Racing Bulls,faenza,3,2,1,0
+2026,11,SCUDERIA FERRARI HP,ferrari,2,1,0,0
+2026,11,TGR HAAS F1 TEAM,haas,1,1,0,0
+2026,11,Audi Revolut F1 Team,hinwil,1,1,0,0
+2026,11,McLaren Mastercard F1 Team,mclaren,5,4,1,0
+2026,11,Mercedes-AMG PETRONAS F1 Team,mercedes,3,1,1,0
+2026,11,Oracle Red Bull Racing.,red_bull,3,3,0,0
+2026,11,Aston Martin Aramco F1 Team,silverstone,16,16,0,0
+2026,11,Williams,williams,3,0,3,0
+2026,12,Cadillac,cadillac,0,0,0,0
+2026,12,BWT Alpine F1 Team,enstone,8,8,0,0
+2026,12,Visa Cash App Racing Bulls,faenza,0,0,0,0
+2026,12,SCUDERIA FERRARI HP,ferrari,5,1,0,0
+2026,12,TGR HAAS F1 TEAM,haas,0,0,0,0
+2026,12,Audi Revolut F1 Team,hinwil,0,0,0,0
+2026,12,McLaren Mastercard F1 Team,mclaren,3,3,0,0
+2026,12,Mercedes-AMG PETRONAS F1 Team,mercedes,1,1,0,0
+2026,12,Oracle Red Bull Racing.,red_bull,1,0,0,1
+2026,12,Aston Martin Aramco F1 Team,silverstone,5,5,0,0
+2026,12,Williams,williams,0,0,0,0
+2026,13,Cadillac,cadillac,2,2,0,0
+2026,13,BWT Alpine F1 Team,enstone,2,2,0,0
+2026,13,Visa Cash App Racing Bulls,faenza,2,1,1,0
+2026,13,Scuderia Ferrari HP,ferrari,4,0,4,0
+2026,13,TGR HAAS F1 TEAM,haas,3,3,0,0
+2026,13,Audi Revolut F1 Team,hinwil,0,0,0,0
+2026,13,McLaren Mastercard F1 Team,mclaren,2,2,0,0
+2026,13,Mercedes-AMG PETRONAS F1 Team,mercedes,2,0,2,0
+2026,13,Oracle Red Bull Racing.,red_bull,4,1,0,2
+2026,13,Aston Martin Aramco F1 Team,silverstone,2,2,0,0
+2026,13,Williams,williams,4,0,4,0
+2026,14,Cadillac,cadillac,2,2,0,0
+2026,14,BWT Alpine F1 Team,enstone,1,1,0,0
+2026,14,Visa Cash App Racing Bulls,faenza,0,0,0,0
+2026,14,Scuderia Ferrari HP,ferrari,1,1,0,0
+2026,14,TGR HAAS F1 TEAM,haas,0,0,0,0
+2026,14,Audi Revolut F1 Team,hinwil,0,0,0,0
+2026,14,McLaren Mastercard F1 Team,mclaren,1,1,0,0
+2026,14,Mercedes-AMG PETRONAS F1 Team,mercedes,3,1,2,0
+2026,14,Oracle Red Bull Racing.,red_bull,2,0,0,2
+2026,14,Aston Martin Aramco F1 Team,silverstone,0,0,0,0
+2026,14,Williams,williams,0,0,0,0
+2026,15,Cadillac,cadillac,3,3,0,0
+2026,15,BWT Alpine F1 Team,enstone,0,0,0,0
+2026,15,Visa Cash App Racing Bulls,faenza,3,3,0,0
+2026,15,SCUDERIA FERRARI HP,ferrari,0,0,0,0
+2026,15,TGR HAAS F1 TEAM,haas,0,0,0,0
+2026,15,Audi Revolut F1 Team,hinwil,14,6,0,0
+2026,15,McLaren Mastercard F1 Team,mclaren,8,7,1,0
+2026,15,Mercedes-AMG PETRONAS F1 Team,mercedes,0,0,0,0
+2026,15,Oracle Red Bull Racing,red_bull,5,2,0,1
+2026,15,Aston Martin Aramco F1 Team,silverstone,0,0,0,0
+2026,15,Williams,williams,5,5,0,0

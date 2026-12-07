@@ -3,3 +3,4 @@
 torch==2.15.0
 uvicorn[standard]==0.55.0
 pytest==9.2.0
+pypdf==7.3.0          # reads the FIA upgrade documents (python -m app.cli upgrades)

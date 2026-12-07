@@ -91,7 +91,7 @@ function Hero({ o, race }: { o: Overview; race?: RacePrediction }) {
 
   return (
     <section ref={heroRef} className="border-b border-asphalt-750">
-      <div className="mx-auto grid max-w-[1240px] gap-12 px-5 pb-16 pt-12 md:pt-16 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
+      <div className="wrap grid gap-12 pb-16 pt-12 md:pt-16 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
         <div className="flex flex-col">
           <p className="text-asphalt-300">
             Round {next.round} of {next.n_rounds}
@@ -135,7 +135,7 @@ function Hero({ o, race }: { o: Overview; race?: RacePrediction }) {
             <Link to="/grid-lab" className="btn btn-ghost">Set your own grid</Link>
           </div>
 
-          <dl className="mt-auto grid grid-cols-2 gap-x-6 gap-y-3 pt-12 text-sm sm:grid-cols-3">
+          <dl className="mt-auto grid grid-cols-2 gap-x-6 gap-y-4 pt-12 text-base sm:grid-cols-3">
             {(["fp1", "fp2", "fp3", "sprint_quali", "sprint", "quali", "race_start"] as const)
               .filter((k) => sessions[k])
               .map((k) => {
@@ -151,7 +151,7 @@ function Hero({ o, race }: { o: Overview; race?: RacePrediction }) {
         </div>
 
         <div ref={gridRef}>
-          <div className="mb-4 flex items-center justify-between text-sm text-asphalt-400">
+          <div className="mb-4 flex items-center justify-between text-base text-asphalt-400">
             <span className="flex items-center gap-3">
               {post ? "Starting grid" : "Expected grid"}
               <span ref={lampsRef} aria-hidden="true" className="flex gap-1">
@@ -265,32 +265,8 @@ function LastRace({ o }: { o: Overview }) {
 
 function SeasonStrip({ season }: { season: Season }) {
   const rec = season.model_record;
-  const sectionRef = useRef<HTMLElement>(null);
-  const railRef = useRef<HTMLOListElement>(null);
-
-  // wide screens: the section holds still and the season slides past sideways as you scroll down
-  useGSAP(
-    () => {
-      const mm = gsap.matchMedia();
-      mm.add("(min-width: 1024px) and (prefers-reduced-motion: no-preference)", () => {
-        const rail = railRef.current;
-        const section = sectionRef.current;
-        if (!rail || !section) return;
-        const distance = () => Math.max(0, rail.scrollWidth - (rail.parentElement?.clientWidth ?? 0));
-        if (distance() < 40) return;
-        gsap.to(rail, {
-          x: () => -distance(),
-          ease: "none",
-          scrollTrigger: { trigger: section, start: "center center", end: () => `+=${distance()}`, scrub: 0.8, pin: true, invalidateOnRefresh: true },
-        });
-      });
-      return () => mm.revert();
-    },
-    { scope: sectionRef, dependencies: [season.races.length] },
-  );
-
   return (
-    <section ref={sectionRef}>
+    <section>
       <SectionTitle
         note={
           rec
@@ -300,31 +276,41 @@ function SeasonStrip({ season }: { season: Season }) {
       >
         {season.season}, race by race
       </SectionTitle>
-      <div className="-mx-5 overflow-x-auto px-5 pb-2 lg:overflow-hidden">
-        <ol ref={railRef} className="flex min-w-max gap-2">
+      {/* phones: a row to swipe through; wide screens: the whole season at a glance */}
+      <div className="overflow-x-auto pb-2 xl:overflow-visible">
+        <ol className="flex min-w-max gap-3 xl:grid xl:min-w-0 xl:grid-cols-[repeat(auto-fill,minmax(12.5rem,1fr))]">
           {season.races.map((r) => (
             <li key={r.round}>
               <Link
                 to={r.status === "completed" ? `/race/${season.season}/${r.round}` : "/race"}
-                className={`flex h-[104px] w-[112px] flex-col justify-between rounded-md border p-2.5 text-sm transition-colors ${
+                className={`flex h-[10.5rem] w-[12.5rem] flex-col justify-between rounded-lg border p-4 transition-colors xl:w-auto ${
                   r.status === "next" ? "border-paint" : "border-asphalt-750 hover:border-asphalt-500"
                 } bg-asphalt-850`}
               >
-                <span className="flex items-baseline justify-between text-asphalt-400">
-                  <span className="tnum">R{r.round}</span>
-                  {r.has_sprint && <span className="text-[0.7rem]">Sprint</span>}
+                <span className="flex items-baseline justify-between text-sm text-asphalt-400">
+                  <span className="tnum">Round {r.round}</span>
+                  {r.has_sprint && <span>Sprint</span>}
                 </span>
-                <span className="truncate font-medium">{shortRaceName(r.race_name)}</span>
+                <span className="text-lg font-semibold leading-tight">{shortRaceName(r.race_name)}</span>
                 {r.winner ? (
-                  <span className="flex items-center gap-1.5">
-                    <TeamStripe colour={r.winner.team.colour} className="h-4" />
-                    <span className="font-bold">{r.winner.code}</span>
-                    {r.model_pick?.correct && (
-                      <span className="ml-auto h-2 w-2 rounded-full bg-purple" title="The model's favourite won" />
+                  <span className="space-y-1">
+                    <span className="flex items-center gap-2">
+                      <TeamStripe colour={r.winner.team.colour} className="h-5" />
+                      <span className="text-lg font-bold">{r.winner.code}</span>
+                      <span className="text-sm text-asphalt-400">won</span>
+                      {r.model_pick?.correct && (
+                        <span className="ml-auto h-2.5 w-2.5 rounded-full bg-purple" title="The model's favourite won" />
+                      )}
+                    </span>
+                    {r.model_pick && (
+                      <span className="block text-sm text-asphalt-400">
+                        Favourite: <span className="font-semibold text-paint">{r.model_pick.code}</span>{" "}
+                        <span className="tnum">{pct(r.model_pick.p_win)}</span>
+                      </span>
                     )}
                   </span>
                 ) : (
-                  <span className="text-asphalt-400">{r.status === "next" ? "Next" : "Upcoming"}</span>
+                  <span className="text-base text-asphalt-400">{r.status === "next" ? "Next race" : "Upcoming"}</span>
                 )}
               </Link>
             </li>

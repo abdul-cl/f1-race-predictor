@@ -313,7 +313,7 @@ export function MiniRace({ defaultCircuit }: { defaultCircuit?: string | null })
               <span className="tnum text-asphalt-400">{s.position}</span>
               <span className="h-4 w-1 rounded-[1px]" style={{ background: s.colour }} />
               <span className={`font-semibold ${s.fastest ? "text-purple" : ""}`}>{s.code}</span>
-              <span className="tnum text-xs text-asphalt-400">{s.gap}</span>
+              <span className="tnum text-sm text-asphalt-400">{s.gap}</span>
             </li>
           ))}
         </ol>

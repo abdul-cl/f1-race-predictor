@@ -58,7 +58,7 @@ export function RacePage() {
 
 function ModeNote({ r }: { r: RacePrediction }) {
   const text: Record<string, string> = {
-    pre_quali: "Qualifying hasn't happened yet, so this plays out qualifying first and then the race.",
+    pre_quali: "Qualifying hasn't happened yet, so these odds use everything known so far: form, how fast each car has been over a lap and over a race, and any practice. The likely grid comes from the qualifying prediction.",
     post_quali: "Uses the real qualifying order as the starting grid. Grid penalties announced later aren't included until the race result is in.",
     completed: "This race is over. These are the probabilities the model gave before the race, next to what actually happened.",
   };

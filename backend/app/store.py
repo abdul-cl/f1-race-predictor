@@ -19,7 +19,8 @@ from .sources import jolpica, openf1
 
 log = logging.getLogger(__name__)
 
-TABLES = ["races", "results", "qualifying", "sprints", "drivers", "constructors", "fp_pace", "openf1_drivers"]
+TABLES = ["races", "results", "qualifying", "sprints", "drivers", "constructors", "fp_pace", "openf1_drivers",
+          "upgrades"]
 
 
 def utcnow() -> datetime:
@@ -49,6 +50,7 @@ class DataStore:
         self.constructors = pd.DataFrame()
         self.fp_pace = pd.DataFrame()
         self.openf1_drivers = pd.DataFrame()
+        self.upgrades = pd.DataFrame()  # FIA car presentation submissions: parts declared per team per event
 
     # ------------------------------------------------------------------ io
     def load(self) -> bool:

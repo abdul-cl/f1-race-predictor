@@ -1,351 +1,351 @@
 {
- "generated_at": "2026-12-03T05:32:19Z",
+ "generated_at": "2026-12-06T21:12:11Z",
  "tasks": {
   "quali": {
    "seasons": {
     "2014": {
-     "brier": 0.7988463028481132,
+     "brier": 0.7808648567450674,
      "podium_overlap": 0.6842105263157894,
-     "spearman": 0.7921800702149407,
-     "winner_hit": 0.2631578947368421,
-     "winner_logloss": 1.589429262248906,
+     "spearman": 0.79694566449531,
+     "winner_hit": 0.3157894736842105,
+     "winner_logloss": 1.5942581269967717,
      "events": 19
     },
     "2015": {
-     "brier": 0.6114729533070012,
+     "brier": 0.5966531006913436,
      "podium_overlap": 0.7719298245614035,
-     "spearman": 0.7819222980050744,
-     "winner_hit": 0.42105263157894735,
-     "winner_logloss": 1.0099056916360343,
+     "spearman": 0.7828968706596211,
+     "winner_hit": 0.3684210526315789,
+     "winner_logloss": 1.0189247685413862,
      "events": 19
     },
     "2016": {
-     "brier": 0.6581645579565139,
-     "podium_overlap": 0.6984126984126983,
-     "spearman": 0.833287623349735,
+     "brier": 0.64368194767407,
+     "podium_overlap": 0.7142857142857142,
+     "spearman": 0.8166518781425613,
      "winner_hit": 0.38095238095238093,
-     "winner_logloss": 1.1184074975170721,
+     "winner_logloss": 1.1525267342992276,
      "events": 21
     },
     "2017": {
-     "brier": 0.6851171508431435,
-     "podium_overlap": 0.7499999999999999,
-     "spearman": 0.7957769423558897,
-     "winner_hit": 0.5,
-     "winner_logloss": 1.3236731806605442,
+     "brier": 0.6963728338479995,
+     "podium_overlap": 0.7666666666666666,
+     "spearman": 0.7926315789473682,
+     "winner_hit": 0.45,
+     "winner_logloss": 1.3309999012386449,
      "events": 20
     },
     "2018": {
-     "brier": 0.6351035435994467,
+     "brier": 0.6233128791763669,
      "podium_overlap": 0.7619047619047619,
-     "spearman": 0.785893304690297,
-     "winner_hit": 0.5714285714285714,
-     "winner_logloss": 1.447313654451965,
+     "spearman": 0.7793054063730754,
+     "winner_hit": 0.5238095238095238,
+     "winner_logloss": 1.4589788166800883,
      "events": 21
     },
     "2019": {
-     "brier": 0.9827890779290881,
-     "podium_overlap": 0.6825396825396826,
-     "spearman": 0.76796894196275,
+     "brier": 0.9491354326407114,
+     "podium_overlap": 0.6666666666666666,
+     "spearman": 0.768047569905155,
      "winner_hit": 0.23809523809523808,
-     "winner_logloss": 2.281569179442348,
+     "winner_logloss": 2.189276939359298,
      "events": 21
     },
     "2020": {
-     "brier": 0.5534514627035927,
-     "podium_overlap": 0.8235294117647058,
-     "spearman": 0.7998230871295887,
+     "brier": 0.5598301931339151,
+     "podium_overlap": 0.8431372549019607,
+     "spearman": 0.8077841662980981,
      "winner_hit": 0.6470588235294118,
-     "winner_logloss": 1.2429028729868445,
+     "winner_logloss": 1.2866165442661968,
      "events": 17
     },
     "2021": {
-     "brier": 0.7398293316364288,
+     "brier": 0.7253734212030064,
      "podium_overlap": 0.8181818181818182,
-     "spearman": 0.8210184552289814,
+     "spearman": 0.8219184324447482,
      "winner_hit": 0.3181818181818182,
-     "winner_logloss": 1.5131809492604993,
+     "winner_logloss": 1.5040847146655307,
      "events": 22
     },
     "2022": {
-     "brier": 0.7452537336132743,
-     "podium_overlap": 0.6818181818181818,
-     "spearman": 0.7427887901572112,
-     "winner_hit": 0.36363636363636365,
-     "winner_logloss": 1.7953105166121504,
+     "brier": 0.7471895576878027,
+     "podium_overlap": 0.6666666666666666,
+     "spearman": 0.7433356117566643,
+     "winner_hit": 0.3181818181818182,
+     "winner_logloss": 1.7431973180827436,
      "events": 22
     },
     "2023": {
-     "brier": 0.6004968702115796,
-     "podium_overlap": 0.5151515151515151,
-     "spearman": 0.6311004784688996,
+     "brier": 0.5852465988560156,
+     "podium_overlap": 0.5303030303030302,
+     "spearman": 0.6252904989747095,
      "winner_hit": 0.5909090909090909,
-     "winner_logloss": 1.3395394945488406,
+     "winner_logloss": 1.2373128066097066,
      "events": 22
     },
     "2024": {
-     "brier": 0.6177643638414642,
-     "podium_overlap": 0.5,
-     "spearman": 0.752391395154553,
-     "winner_hit": 0.5833333333333334,
-     "winner_logloss": 1.4001007150753637,
+     "brier": 0.5715799782192335,
+     "podium_overlap": 0.5277777777777778,
+     "spearman": 0.7666353383458646,
+     "winner_hit": 0.5416666666666666,
+     "winner_logloss": 1.2718808651473552,
      "events": 24
     },
     "2025": {
-     "brier": 0.8488109974811474,
-     "podium_overlap": 0.6388888888888888,
-     "spearman": 0.7010338345864661,
-     "winner_hit": 0.2916666666666667,
-     "winner_logloss": 1.7266955489248677,
+     "brier": 0.8113346124688784,
+     "podium_overlap": 0.6666666666666666,
+     "spearman": 0.6973684210526315,
+     "winner_hit": 0.3333333333333333,
+     "winner_logloss": 1.5904787633042734,
      "events": 24
     },
     "2026": {
-     "brier": 0.8252307691357352,
+     "brier": 0.8057592158967798,
      "podium_overlap": 0.515151515151515,
-     "spearman": 0.8805825199001819,
-     "winner_hit": 0.18181818181818182,
-     "winner_logloss": 1.9753689390675182,
+     "spearman": 0.8802118033135298,
+     "winner_hit": 0.22727272727272727,
+     "winner_logloss": 1.9487986243428532,
      "events": 22
     }
    },
    "overall": {
-    "brier": 0.7187588638388109,
-    "podium_overlap": 0.6739659367396593,
-    "spearman": 0.774064286390365,
-    "winner_hit": 0.40875912408759124,
-    "winner_logloss": 1.5311721958474596,
+    "brier": 0.7019876286040747,
+    "podium_overlap": 0.681265206812652,
+    "spearman": 0.7734992787048599,
+    "winner_hit": 0.40145985401459855,
+    "winner_logloss": 1.4933966199777065,
     "events": 274
    },
    "baselines": {
     "linear": {
      "seasons": {
       "2014": {
-       "brier": 0.8561375329368993,
+       "brier": 0.8713690795396504,
        "podium_overlap": 0.6842105263157894,
-       "spearman": 0.7958718122046756,
-       "winner_hit": 0.21052631578947367,
-       "winner_logloss": 2.168195011680451,
+       "spearman": 0.7965031093623879,
+       "winner_hit": 0.2631578947368421,
+       "winner_logloss": 2.1153644180109668,
        "events": 19
       },
       "2015": {
-       "brier": 0.6171449360094572,
+       "brier": 0.6276813274935672,
        "podium_overlap": 0.7719298245614035,
-       "spearman": 0.7826772814388914,
+       "spearman": 0.7813845759910611,
        "winner_hit": 0.5789473684210527,
-       "winner_logloss": 1.3121253897068705,
+       "winner_logloss": 1.3374002454884943,
        "events": 19
       },
       "2016": {
-       "brier": 0.6580880596524193,
+       "brier": 0.6531438188893455,
        "podium_overlap": 0.6825396825396824,
-       "spearman": 0.8023984297276223,
+       "spearman": 0.8005162539324031,
        "winner_hit": 0.38095238095238093,
-       "winner_logloss": 1.412963510991788,
+       "winner_logloss": 1.361514175050093,
        "events": 21
       },
       "2017": {
-       "brier": 0.696855153143406,
+       "brier": 0.6917307525873184,
        "podium_overlap": 0.7499999999999999,
-       "spearman": 0.7927819548872179,
+       "spearman": 0.7931954887218045,
        "winner_hit": 0.55,
-       "winner_logloss": 1.6065283848005507,
+       "winner_logloss": 1.5656584063107937,
        "events": 20
       },
       "2018": {
-       "brier": 0.6461049509899957,
-       "podium_overlap": 0.7301587301587301,
-       "spearman": 0.7926960257787324,
+       "brier": 0.6376372554472515,
+       "podium_overlap": 0.746031746031746,
+       "spearman": 0.793984962406015,
        "winner_hit": 0.6666666666666666,
-       "winner_logloss": 1.573769232416682,
+       "winner_logloss": 1.549740825260196,
        "events": 21
       },
       "2019": {
-       "brier": 0.996234322587649,
+       "brier": 1.0235830900214968,
        "podium_overlap": 0.634920634920635,
-       "spearman": 0.7671517729898977,
+       "spearman": 0.7656466095210015,
        "winner_hit": 0.23809523809523808,
-       "winner_logloss": 2.4046052023616955,
+       "winner_logloss": 2.4239696320855377,
        "events": 21
       },
       "2020": {
-       "brier": 0.5737364230787053,
+       "brier": 0.5686006129664534,
        "podium_overlap": 0.8823529411764706,
-       "spearman": 0.8202565236620964,
+       "spearman": 0.8201680672268907,
        "winner_hit": 0.6470588235294118,
-       "winner_logloss": 1.3328983789978508,
+       "winner_logloss": 1.3173550931896745,
        "events": 17
       },
       "2021": {
-       "brier": 0.7884210727431558,
+       "brier": 0.789871179244735,
        "podium_overlap": 0.8030303030303031,
-       "spearman": 0.8246525404420141,
-       "winner_hit": 0.2727272727272727,
-       "winner_logloss": 1.8153922344788993,
+       "spearman": 0.8243677375256322,
+       "winner_hit": 0.3181818181818182,
+       "winner_logloss": 1.7997158776400448,
        "events": 22
       },
       "2022": {
-       "brier": 0.8618790724060752,
-       "podium_overlap": 0.7121212121212122,
-       "spearman": 0.7423103212576897,
+       "brier": 0.8862112977287986,
+       "podium_overlap": 0.696969696969697,
+       "spearman": 0.7437457279562542,
        "winner_hit": 0.36363636363636365,
-       "winner_logloss": 2.121691785854454,
+       "winner_logloss": 2.1385599858607125,
        "events": 22
       },
       "2023": {
-       "brier": 0.6616648801348426,
-       "podium_overlap": 0.49999999999999994,
-       "spearman": 0.6218045112781955,
+       "brier": 0.6684270446950739,
+       "podium_overlap": 0.5454545454545453,
+       "spearman": 0.6222146274777853,
        "winner_hit": 0.5909090909090909,
-       "winner_logloss": 1.6327140162494829,
+       "winner_logloss": 1.6561608212102392,
        "events": 22
       },
       "2024": {
-       "brier": 0.6767012222359577,
-       "podium_overlap": 0.5694444444444443,
-       "spearman": 0.7264933166248956,
-       "winner_hit": 0.4583333333333333,
-       "winner_logloss": 1.6043213774355778,
+       "brier": 0.6618668305066725,
+       "podium_overlap": 0.5694444444444444,
+       "spearman": 0.749425647451963,
+       "winner_hit": 0.4166666666666667,
+       "winner_logloss": 1.5575214151941548,
        "events": 24
       },
       "2025": {
-       "brier": 0.8339275618394216,
-       "podium_overlap": 0.6805555555555555,
-       "spearman": 0.7039055973266498,
+       "brier": 0.8241547339906296,
+       "podium_overlap": 0.6527777777777778,
+       "spearman": 0.6992585630743525,
        "winner_hit": 0.25,
-       "winner_logloss": 1.8593298537764265,
+       "winner_logloss": 1.8205474606051413,
        "events": 24
       },
       "2026": {
-       "brier": 0.8426410047845407,
-       "podium_overlap": 0.5454545454545454,
-       "spearman": 0.8822279377927393,
+       "brier": 0.825945105064999,
+       "podium_overlap": 0.5606060606060604,
+       "spearman": 0.8834675621860978,
        "winner_hit": 0.2727272727272727,
-       "winner_logloss": 2.0157591138151156,
+       "winner_logloss": 1.9673354822005675,
        "events": 22
       }
      },
      "overall": {
-      "brier": 0.7505415570888206,
-      "podium_overlap": 0.6824817518248175,
-      "spearman": 0.7711353078446723,
-      "winner_hit": 0.41605839416058393,
-      "winner_logloss": 1.766948582059672,
+      "brier": 0.7518209853773787,
+      "podium_overlap": 0.6849148418491484,
+      "spearman": 0.7727797910507119,
+      "winner_hit": 0.4197080291970803,
+      "winner_logloss": 1.747383544848467,
       "events": 274
      }
     },
     "logreg": {
      "seasons": {
       "2014": {
-       "brier": 0.7397811601036474,
-       "podium_overlap": 0.6842105263157894,
-       "spearman": 0.7986461859441861,
+       "brier": 0.7284759502661856,
+       "podium_overlap": 0.6666666666666666,
+       "spearman": 0.7863798834326851,
        "winner_hit": 0.3157894736842105,
-       "winner_logloss": 1.4736515081001227,
+       "winner_logloss": 1.4096372757673752,
        "events": 19
       },
       "2015": {
-       "brier": 0.6015821616900595,
+       "brier": 0.5877889033995176,
        "podium_overlap": 0.7017543859649122,
-       "spearman": 0.7708799863435678,
-       "winner_hit": 0.42105263157894735,
-       "winner_logloss": 1.0066497037373299,
+       "spearman": 0.7626752640114216,
+       "winner_hit": 0.47368421052631576,
+       "winner_logloss": 0.9684310431723793,
        "events": 19
       },
       "2016": {
-       "brier": 0.676785192319325,
-       "podium_overlap": 0.6825396825396824,
-       "spearman": 0.8300314592240058,
+       "brier": 0.683982823576246,
+       "podium_overlap": 0.6984126984126983,
+       "spearman": 0.8277728482697426,
        "winner_hit": 0.42857142857142855,
-       "winner_logloss": 1.1415893675143018,
+       "winner_logloss": 1.1600389098245658,
        "events": 21
       },
       "2017": {
-       "brier": 0.7020571418106556,
+       "brier": 0.725362130254507,
        "podium_overlap": 0.7166666666666666,
-       "spearman": 0.7850125313283208,
+       "spearman": 0.7801002506265664,
        "winner_hit": 0.45,
-       "winner_logloss": 1.3514862074758178,
+       "winner_logloss": 1.3890963277777373,
        "events": 20
       },
       "2018": {
-       "brier": 0.6579258264530272,
-       "podium_overlap": 0.6984126984126984,
-       "spearman": 0.7717150017901896,
-       "winner_hit": 0.42857142857142855,
-       "winner_logloss": 1.4780722876924546,
+       "brier": 0.6602081457773844,
+       "podium_overlap": 0.7301587301587301,
+       "spearman": 0.7729323308270674,
+       "winner_hit": 0.47619047619047616,
+       "winner_logloss": 1.4764472297554132,
        "events": 21
       },
       "2019": {
-       "brier": 0.9963981906572977,
+       "brier": 0.9928791402351289,
        "podium_overlap": 0.6984126984126983,
-       "spearman": 0.7487865321567223,
+       "spearman": 0.7472926012510268,
        "winner_hit": 0.23809523809523808,
-       "winner_logloss": 2.2750139187857537,
+       "winner_logloss": 2.248668030553391,
        "events": 21
       },
       "2020": {
-       "brier": 0.5361333629664253,
+       "brier": 0.5330308044657988,
        "podium_overlap": 0.8431372549019607,
-       "spearman": 0.7878814683768244,
+       "spearman": 0.7835471030517469,
        "winner_hit": 0.6470588235294118,
-       "winner_logloss": 1.1811076733634598,
+       "winner_logloss": 1.1925501204538456,
        "events": 17
       },
       "2021": {
-       "brier": 0.737771753560413,
+       "brier": 0.7285189195112749,
        "podium_overlap": 0.8181818181818182,
-       "spearman": 0.8075529733424468,
-       "winner_hit": 0.4090909090909091,
-       "winner_logloss": 1.5891762565718854,
+       "spearman": 0.8081909318751422,
+       "winner_hit": 0.36363636363636365,
+       "winner_logloss": 1.5596149046297259,
        "events": 22
       },
       "2022": {
-       "brier": 0.7741680483926426,
-       "podium_overlap": 0.6818181818181818,
-       "spearman": 0.7444976076555022,
+       "brier": 0.7697718265381727,
+       "podium_overlap": 0.6666666666666666,
+       "spearman": 0.7313055365686946,
        "winner_hit": 0.36363636363636365,
-       "winner_logloss": 1.8582736505524233,
+       "winner_logloss": 1.8386122214011211,
        "events": 22
       },
       "2023": {
-       "brier": 0.6224407563832673,
-       "podium_overlap": 0.5151515151515151,
-       "spearman": 0.6117566643882433,
+       "brier": 0.6261289578608491,
+       "podium_overlap": 0.5454545454545454,
+       "spearman": 0.613738892686261,
        "winner_hit": 0.5909090909090909,
-       "winner_logloss": 1.3579362433026667,
+       "winner_logloss": 1.3515318590551346,
        "events": 22
       },
       "2024": {
-       "brier": 0.6403731141860286,
-       "podium_overlap": 0.5694444444444444,
-       "spearman": 0.7602548036758563,
-       "winner_hit": 0.5,
-       "winner_logloss": 1.4101529833726856,
+       "brier": 0.6438638285423318,
+       "podium_overlap": 0.5833333333333334,
+       "spearman": 0.7549498746867167,
+       "winner_hit": 0.4166666666666667,
+       "winner_logloss": 1.3936689129555366,
        "events": 24
       },
       "2025": {
-       "brier": 0.7934646395345529,
-       "podium_overlap": 0.736111111111111,
-       "spearman": 0.7286967418546365,
+       "brier": 0.7772785269965728,
+       "podium_overlap": 0.6944444444444443,
+       "spearman": 0.7244152046783624,
        "winner_hit": 0.25,
-       "winner_logloss": 1.568668416855008,
+       "winner_logloss": 1.5242213435333039,
        "events": 24
       },
       "2026": {
-       "brier": 0.8016008680517023,
+       "brier": 0.7884466973218051,
        "podium_overlap": 0.515151515151515,
-       "spearman": 0.8744773810199231,
+       "spearman": 0.8780463555583174,
        "winner_hit": 0.22727272727272727,
-       "winner_logloss": 1.9386332355342246,
+       "winner_logloss": 1.8956182020868453,
        "events": 22
       }
      },
      "overall": {
-      "brier": 0.7175120583524669,
-      "podium_overlap": 0.6776155717761557,
-      "spearman": 0.7695384109222461,
-      "winner_hit": 0.40145985401459855,
-      "winner_logloss": 1.5214693604819727,
+      "brier": 0.7147691538761349,
+      "podium_overlap": 0.6788321167883211,
+      "spearman": 0.7658951336681046,
+      "winner_hit": 0.3978102189781022,
+      "winner_logloss": 1.5038484617133598,
       "events": 274
      }
     }
@@ -354,69 +354,69 @@
     {
      "lo": 0,
      "hi": 0.02,
-     "predicted": 0.0032094489767407856,
-     "observed": 0.002642325246216671,
-     "count": 4163
+     "predicted": 0.0032285533677460314,
+     "observed": 0.003098188751191611,
+     "count": 4196
     },
     {
      "lo": 0.02,
      "hi": 0.05,
-     "predicted": 0.03231932978167778,
-     "observed": 0.04461942257217848,
-     "count": 381
+     "predicted": 0.03210400320923462,
+     "observed": 0.028011204481792718,
+     "count": 357
     },
     {
      "lo": 0.05,
      "hi": 0.1,
-     "predicted": 0.0726085540427025,
-     "observed": 0.07364341085271318,
-     "count": 258
+     "predicted": 0.07127324359342196,
+     "observed": 0.07665505226480836,
+     "count": 287
     },
     {
      "lo": 0.1,
      "hi": 0.2,
-     "predicted": 0.14336317547615743,
-     "observed": 0.1342281879194631,
-     "count": 298
+     "predicted": 0.1456531500754257,
+     "observed": 0.1625,
+     "count": 240
     },
     {
      "lo": 0.2,
      "hi": 0.35,
-     "predicted": 0.2657971448939422,
-     "observed": 0.35960591133004927,
-     "count": 203
+     "predicted": 0.2650583094129196,
+     "observed": 0.34134615384615385,
+     "count": 208
     },
     {
      "lo": 0.35,
      "hi": 0.5,
-     "predicted": 0.4274207373028216,
-     "observed": 0.42028985507246375,
-     "count": 138
+     "predicted": 0.42747136241779093,
+     "observed": 0.4146341463414634,
+     "count": 164
     },
     {
      "lo": 0.5,
      "hi": 0.7,
-     "predicted": 0.5791931090354919,
-     "observed": 0.44,
-     "count": 125
+     "predicted": 0.5748846415016386,
+     "observed": 0.4074074074074074,
+     "count": 108
     },
     {
      "lo": 0.7,
      "hi": 1.0,
-     "predicted": 0.7650723457336426,
-     "observed": 0.5,
-     "count": 2
+     "predicted": 0.78183863312006,
+     "observed": 0.875,
+     "count": 8
     }
    ],
    "importance": {
-    "Practice pace": 0.13562154373705462,
-    "Sprint result": 0.006744304194282274,
-    "Driver form": 0.9396881196117559,
-    "Beating the teammate": 0.014926948967545513,
-    "Experience": -0.004246831858428028,
-    "Car performance": 0.9240528024103323,
-    "Track record": -0.011790982937863771,
-    "Reliability": 0.008969872303749921,
+    "Practice pace": 0.1631088163855644,
+    "Sprint result": 0.007162879753015541,
+    "Driver form": 1.069162009254915,
+    "Beating the teammate": 0.030716315544083442,
+    "Experience": 0.00013252121731802764,
+    "Car performance": 0.9069876640239166,
+    "Track record": -0.009130702992562125,
+    "Reliability": 0.009581185417653003,
     "Circuit & season": 0.0
    },
    "features": [
@@ -459,24 +459,37 @@
     "t_rpace",
     "t_rpace_rel",
     "t_flpace_rel",
+    "t_qpace_last_rel",
+    "t_qpace_step",
+    "d_qpace_last_rel",
     "fp_best",
     "fp_long",
     "fp_rank",
     "fp_mask",
     "fp_long_mask",
     "sprint_norm",
-    "sprint_mask"
+    "sprint_mask",
+    "fp_vs_form",
+    "fp_vs_form_mask",
+    "fp_adj_rel",
+    "fp_adj_mask"
    ],
    "live_model": {
     "trained_through": [
      2026,
      23
     ],
+<<<<<<< Updated upstream
     "events": 352,
     "temperature": 0.9000000000000004,
     "win_temperature": 1.0000000000000004,
+=======
+    "events": 351,
+    "temperature": 0.9500000000000004,
+    "win_temperature": 0.9500000000000004,
+>>>>>>> Stashed changes
     "seeds": 5,
-    "params": 13098
+    "params": 13336
    }
   },
   "race_pre": {
@@ -1576,7 +1589,7 @@
   "win_link": "logistic",
   "win_loss": "bce"
  },
- "duration_s": 637.5,
+ "duration_s": 272.2,
  "data": {
   "first_season": 2010,
   "latest": {

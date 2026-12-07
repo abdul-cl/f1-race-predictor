@@ -94,7 +94,7 @@ export function Heatmap({ rows, caption }: { rows: Row[]; caption: string }) {
                           const cell = e.currentTarget.getBoundingClientRect();
                           setHover({ r: ri, c: ci, x: cell.left - (box?.left ?? 0) + cell.width / 2, y: cell.top - (box?.top ?? 0) });
                         }}
-                        className={`h-[18px] rounded-[2px] ${hover?.r === ri && hover?.c === ci ? "ring-1 ring-paint" : ""} ${
+                        className={`h-[1.15rem] rounded-[2px] ${hover?.r === ri && hover?.c === ci ? "ring-1 ring-paint" : ""} ${
                           isActual ? "outline-2 -outline-offset-2 outline-paint" : ""
                         }`}
                         style={{ background: shade(p) }}

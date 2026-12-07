@@ -34,7 +34,7 @@ export function Drivers() {
       {q.error && <ErrorState error={q.error} onRetry={() => q.refetch()} />}
       {!q.data && !q.error && <Loading />}
       {q.data && (
-        <ul className={`grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 ${q.isPlaceholderData ? "opacity-60" : ""}`}>
+        <ul className={`grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 min-[1680px]:grid-cols-4 ${q.isPlaceholderData ? "opacity-60" : ""}`}>
           {q.data.drivers.map((d, i) => (
             <li key={d.driver_id}>
               <Card d={d} pos={i + 1} modelRank={rank[d.driver_id]} n={q.data.drivers.length} />

@@ -71,7 +71,9 @@ function Closed({ c, isCurrent }: { c: Champ; isCurrent: boolean }) {
       />
       <div className="grid gap-10 p-6 md:grid-cols-[auto_1fr] md:p-10">
         {champ && <Headshot driver={champ} size={128} />}
-        <div>
+        {/* wide screens: the verdict on the left, the way into the simulator on the right */}
+        <div className="xl:grid xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] xl:items-center xl:gap-14">
+          <div>
           <p className="inline-flex items-center gap-2 rounded-full border border-kerb/60 px-3 py-1 text-sm text-kerb">
             <span className="h-1.5 w-1.5 rounded-full bg-kerb" aria-hidden="true" />
             {isCurrent ? "Title predictions are closed for this season" : "Season complete"}
@@ -87,7 +89,7 @@ function Closed({ c, isCurrent }: { c: Champ; isCurrent: boolean }) {
               charset="alpha"
               flipsPerChar={9}
               stagger={0.07}
-              fontSize="clamp(30px, 6.2vw, 64px)"
+              fontSize="clamp(30px, 6.2vw, 5rem)"
               gap={5}
               tileRadius={6}
               tileColor="#2a2d32"
@@ -104,8 +106,9 @@ function Closed({ c, isCurrent }: { c: Champ; isCurrent: boolean }) {
               ? `${first?.name} is ${points(gapNow)} points clear of ${second?.name} with ${left} ${left === 1 ? "race" : "races"} left, more than anyone can still score.`
               : `${first?.name} finished ${points(gapNow)} points ahead of ${second?.name}.`}
           </p>
+          </div>
 
-          <div className="mt-8 border-t border-asphalt-700 pt-8">
+          <div className="mt-8 border-t border-asphalt-700 pt-8 xl:mt-0 xl:border-l xl:border-t-0 xl:pl-14 xl:pt-0">
             <h3 className="text-xl font-bold" style={{ fontStretch: "112%" }}>
               {isCurrent ? "There's nothing left to predict, but you're free to try our simulator" : "Want to see how else it could have gone?"}
             </h3>

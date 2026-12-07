@@ -37,7 +37,7 @@ export function Layout() {
         Skip to content
       </a>
       <header className="sticky top-0 z-40 border-b border-asphalt-750 bg-asphalt-900/90 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-[1240px] items-center gap-6 px-5">
+        <div className="wrap flex h-16 items-center gap-6">
           <NavLink to="/" aria-label="Gridcast home" className="shrink-0">
             <Wordmark />
           </NavLink>
@@ -116,7 +116,7 @@ function Footer() {
   const refreshed = data?.data?.last_refresh ? new Date(data.data.last_refresh) : null;
   return (
     <footer className="mt-24 border-t border-asphalt-750">
-      <div className="mx-auto grid max-w-[1240px] gap-8 px-5 py-10 text-sm text-asphalt-400 md:grid-cols-[1fr_1fr]">
+      <div className="wrap grid gap-8 py-10 text-sm text-asphalt-400 md:grid-cols-[1fr_1fr]">
         <div className="space-y-3">
           <Wordmark small />
           <p className="max-w-md">

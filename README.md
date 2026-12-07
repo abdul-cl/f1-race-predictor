@@ -39,6 +39,8 @@ Gridcast predicts Formula 1 qualifying and races with a PyTorch ranking network 
 
 The race model, which already knows this weekend's grid and qualifying gap, leaves out the older lap-time pace: in the backtest it made those odds worse (overconfident), while it made qualifying and pre-qualifying odds better.
 
+**Car upgrades.** Every input above is re-measured after each session. Qualifying predictions also get inputs built to catch upgrades as they show up on track: each car's pace at its latest race on its own (an average dilutes a sudden step), how far that is from its recent average, how much quicker or slower than usual each driver is in this weekend's practice, and practice read the way each team's practice usually reads (some teams always look slower on Friday than they are on Saturday). In the backtest these took qualifying log-loss from 1.531 to 1.493. Neither race model got better with them, so only qualifying uses them. The FIA's own list of each team's declared upgrades (2024 onwards) was tested too: `python -m app.cli upgrades` turns those documents into `backend/data/snapshot/upgrades.csv`, but they didn't reliably improve the odds in a 2025-26 test, so the models leave them out. Tyre wear measured on practice long runs (2023 onwards) was tried for the race models as well and made their odds worse in every test run: Friday long runs mix different fuel loads and engine modes.
+
 **Network** (`backend/app/ml/model.py`). This is a wide-and-deep set transformer. A linear "wide" path carries the main effects. A deep path (an MLP encoder plus self-attention across the field, with no positional encoding, so drivers are a set rather than a sequence) learns the interactions, starting from zero. It has three heads:
 
 - **Win chance.** A per-driver logistic output with P(win) = σ(uᵢ) / Σⱼ σ(uⱼ). Its ceiling stops the model calling anyone a 99% certainty after a dominant season; a plain softmax was badly overconfident going into 2024.
@@ -68,12 +70,12 @@ Walk-forward backtest: every season from 2014 to 2026 is predicted by models tra
 
 | Qualifying, and the race before qualifying | Favourite right | Top-three / podium places called | Log-loss on the winner (lower is better) | Brier |
 |---|---|---|---|---|
-| **Gridcast**, pole | **40.9%** | 67.4% | 1.531 | 0.719 |
-| Win-or-not classifier, pole | 40.1% | **67.8%** | **1.522** | **0.718** |
+| **Gridcast**, pole | **40.1%** | **68.1%** | **1.493** | **0.702** |
+| Win-or-not classifier, pole | 39.8% | 67.9% | 1.504 | 0.715 |
 | **Gridcast**, race before qualifying | **43.8%** | **61.4%** | **1.502** | **0.682** |
 | Win-or-not classifier, race before qualifying | 40.9% | **61.4%** | 1.522 | 0.696 |
 
-Lap-time pace (December 2026) took qualifying log-loss from 1.543 to 1.531 and the race before qualifying from 1.523 to 1.502. The simple classifier gets the same new inputs: on qualifying it is still a little ahead on log-loss, while before qualifying the network is now clearly ahead (it used to tie). Unlike that classifier, the network also predicts the full order and retirements. The calibration chart on the How it works page shows that when it says 30%, it happens about 30% of the time.
+Lap-time pace and the upgrade inputs (December 2026) took qualifying log-loss from 1.543 to 1.493 and the race before qualifying from 1.523 to 1.502. The simple classifier gets the same inputs, and the network is now ahead of it on both (it used to tie). Unlike that classifier, the network also predicts the full order and retirements. The calibration chart on the How it works page shows that when it says 30%, it happens about 30% of the time.
 
 Before qualifying, the race page now uses the pre-qualifying race model directly. In the backtest it beat the old approach (simulate qualifying, then race from each sampled grid) in 7 of the 9 seasons from 2014 to 2022, so the "race before qualifying" row grades exactly what the page shows.
 
@@ -109,7 +111,7 @@ python -m app.cli refresh              # new results + practice laps (a local AP
 python -m app.cli train --live-only    # retrain the live models on the latest results (~1 min)
 python -m app.cli predict-next         # save the next race's pre-race prediction
 python -m app.cli train                # full walk-forward backtest 2014-2026 + live models (~10 min on a laptop CPU)
-python -m pytest                       # 35 tests, no network needed
+python -m pytest                       # 41 tests, no network needed
 ```
 
 On the deployed site, the GitHub Action below runs the first three for you.

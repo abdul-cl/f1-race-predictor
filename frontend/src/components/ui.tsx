@@ -6,7 +6,7 @@ import { ApiError } from "../lib/api";
 // ------------------------------------------------------------- page shell
 
 export function Page({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`mx-auto max-w-[1240px] px-5 pt-10 md:pt-14 ${className}`}>{children}</div>;
+  return <div className={`wrap pt-10 md:pt-14 ${className}`}>{children}</div>;
 }
 
 export function PageHeader({ title, intro, aside }: { title: ReactNode; intro?: ReactNode; aside?: ReactNode }) {

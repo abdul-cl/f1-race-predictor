@@ -13,7 +13,7 @@ const STILL = "(max-width: 1023px), (prefers-reduced-motion: reduce)";
 const STEPS = [
   {
     title: "Every driver, described",
-    body: "Before each session, every driver gets about 45 numbers: recent results and qualifying form, how the car has been going, the gap to their teammate, their record at this circuit, practice pace when there is any and, for races, the starting grid.",
+    body: "Before each session, every driver gets about 45 numbers: recent results and qualifying form, how far off the fastest car they've been over a lap and over a race, the gap to their teammate, their record at this circuit, practice pace when there is any and, for races, the starting grid.",
   },
   {
     title: "Weighed against the field",

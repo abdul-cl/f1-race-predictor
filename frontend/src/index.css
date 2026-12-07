@@ -112,7 +112,8 @@
     background: var(--color-asphalt-900);
     color: var(--color-paint);
     font-family: var(--font-sans);
-    font-size: 16px;
+    /* type and spacing grow with the screen: 16px on a laptop, about 18.5px on a 1920px monitor */
+    font-size: clamp(16px, calc(10.6px + 0.42vw), 20px);
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
@@ -146,6 +147,14 @@
 }
 
 @layer components {
+  /* The page column: wide enough to use a desktop screen, with margins that scale with it. */
+  .wrap {
+    width: 100%;
+    max-width: 96rem;
+    margin-inline: auto;
+    padding-inline: clamp(1.25rem, 3.2vw, 3.5rem);
+  }
+
   /* Display type: expanded + italic, like the numbers painted on a car. */
   .display {
     font-stretch: 125%;
