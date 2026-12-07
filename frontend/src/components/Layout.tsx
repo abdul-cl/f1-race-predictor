@@ -5,23 +5,18 @@ import { getLenis, ScrollTrigger, scrollToTop, startLenis } from "../lib/motion"
 import { useOverview } from "../lib/queries";
 import { Intro } from "./Intro";
 import { NextSession } from "./NextSession";
+import { SectorNav } from "./SectorNav";
 import { ThemeToggle } from "./ThemeToggle";
 import { Wordmark } from "./Wordmark";
 import { tick } from "../lib/media";
-
-const LINKS = [
-  { to: "/race", label: "Race", note: "Who wins, and everyone's odds" },
-  { to: "/qualifying", label: "Qualifying", note: "Who takes pole" },
-  { to: "/grid-lab", label: "Grid Lab", note: "Line up your own grid" },
-  { to: "/championship", label: "Championship", note: "The title fight, round by round" },
-  { to: "/simulator", label: "Simulator", note: "Play out the rest of a season" },
-  { to: "/drivers", label: "Drivers", note: "Every driver's season in numbers" },
-  { to: "/how-it-works", label: "How it works", note: "Inside the model, and how often it's right" },
-];
+import { LINKS } from "../lib/nav";
+import { useHideOnScroll } from "../lib/useHideOnScroll";
 
 export function Layout() {
   const [open, setOpen] = useState(false);
   const location = useLocation();
+  // laptops and up: the header slides away as you scroll down and comes back as you scroll up
+  const hidden = useHideOnScroll();
   const streak = useRef<HTMLDivElement>(null);
   const shownPath = useRef(location.pathname);
   useEffect(() => {
@@ -81,30 +76,23 @@ export function Layout() {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 btn btn-primary">
         Skip to content
       </a>
-      <header className="intro-page sticky top-0 z-40 border-b border-asphalt-750 bg-asphalt-900/90 backdrop-blur">
+      <header
+        data-hidden={hidden || undefined}
+        className="site-header intro-page sticky top-0 z-40 border-b border-asphalt-750 bg-asphalt-900/90 backdrop-blur"
+      >
         <LapProgress path={location.pathname} />
         <div className="wrap flex h-16 items-center gap-6">
           <NavLink to="/" aria-label="Gridcast home" className="shrink-0">
             <Wordmark />
           </NavLink>
-          <nav aria-label="Main" className="hidden flex-1 items-center gap-0.5 lg:flex">
-            {LINKS.map((l) => (
-              <NavLink
-                key={l.to}
-                to={l.to}
-                className={({ isActive }) =>
-                  `whitespace-nowrap rounded-md px-2.5 py-2 text-[0.9375rem] font-medium transition-colors ${
-                    isActive ? "bg-asphalt-800 text-paint" : "text-asphalt-300 hover:text-paint"
-                  }`
-                }
-              >
-                {l.label}
-              </NavLink>
-            ))}
-          </nav>
+          <SectorNav links={LINKS} />
           <div className="ml-auto flex items-center gap-2">
-            <div className="hidden md:mr-2 md:block lg:hidden xl:block">
+            <div className="hidden md:mr-2 md:block lg:hidden">
               <NextSession />
+            </div>
+            {/* on desktops it needs the room the eight pages leave from 1536px wide, and goes compact */}
+            <div className="hidden 2xl:mr-2 2xl:block">
+              <NextSession compact />
             </div>
             <ThemeToggle />
             <button

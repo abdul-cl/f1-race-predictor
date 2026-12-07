@@ -4,8 +4,9 @@ import { Link } from "react-router";
 import { SESSION_LABELS, shortRaceName, until } from "../lib/format";
 import { useOverview } from "../lib/queries";
 
-/** "Qualifying in 1d 4h" for the next session of the next race weekend. */
-export function NextSession() {
+/** "Qualifying in 1d 4h" for the next session of the next race weekend. `compact` leaves the race's
+ * name to the tooltip and the label read out, so it fits beside the desktop header's pages. */
+export function NextSession({ compact = false }: { compact?: boolean }) {
   const { data } = useOverview();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -19,23 +20,21 @@ export function NextSession() {
     .map((k) => ({ k, t: next.sessions[k] }))
     .filter((s): s is { k: (typeof order)[number]; t: string } => !!s.t && new Date(s.t).getTime() > now)
     .sort((a, b) => new Date(a.t).getTime() - new Date(b.t).getTime())[0];
+  const race = shortRaceName(next.race_name);
+  const when = upcoming ? `${SESSION_LABELS[upcoming.k]} in ${until(upcoming.t, now)}` : "This weekend";
   return (
     <Link
       to="/race"
-      className="flex items-center gap-2.5 rounded-md border border-asphalt-700 px-3 py-1.5 text-sm hover:border-asphalt-500"
+      aria-label={compact ? `${race}: ${when}` : undefined}
+      title={compact ? `${race}: ${when}` : undefined}
+      className={`flex items-center gap-2.5 rounded-md border border-asphalt-700 px-3 py-1.5 text-sm hover:border-asphalt-500 ${compact ? "whitespace-nowrap" : ""}`}
     >
       <span className="relative flex h-2 w-2" aria-hidden="true">
         <span className="absolute inline-flex h-full w-full rounded-full bg-kerb opacity-60 motion-safe:animate-ping" />
         <span className="relative inline-flex h-2 w-2 rounded-full bg-kerb" />
       </span>
-      <span className="text-asphalt-300">{shortRaceName(next.race_name)}</span>
-      {upcoming ? (
-        <span className="tnum font-semibold">
-          {SESSION_LABELS[upcoming.k]} in {until(upcoming.t, now)}
-        </span>
-      ) : (
-        <span className="font-semibold">This weekend</span>
-      )}
+      {!compact && <span className="text-asphalt-300">{race}</span>}
+      <span className={`font-semibold ${upcoming ? "tnum" : ""}`}>{when}</span>
     </Link>
   );
 }
