@@ -66,7 +66,7 @@ export function Layout() {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 btn btn-primary">
         Skip to content
       </a>
-      <header className="sticky top-0 z-40 border-b border-asphalt-750 bg-asphalt-900/90 backdrop-blur">
+      <header className="intro-page sticky top-0 z-40 border-b border-asphalt-750 bg-asphalt-900/90 backdrop-blur">
         <div className="wrap flex h-16 items-center gap-6">
           <NavLink to="/" aria-label="Gridcast home" className="shrink-0">
             <Wordmark />
@@ -132,7 +132,7 @@ export function Layout() {
         )}
       </header>
 
-      <main id="main" className="flex-1 overflow-x-clip">
+      <main id="main" className="intro-page flex-1 overflow-x-clip">
         <Outlet />
       </main>
 
@@ -145,7 +145,7 @@ function Footer() {
   const { data } = useOverview();
   const refreshed = data?.data?.last_refresh ? new Date(data.data.last_refresh) : null;
   return (
-    <footer className="mt-24 border-t border-asphalt-750">
+    <footer className="intro-page mt-24 border-t border-asphalt-750">
       <div className="wrap grid gap-8 py-10 text-sm text-asphalt-400 md:grid-cols-[1fr_1fr]">
         <div className="space-y-3">
           <Wordmark small />
