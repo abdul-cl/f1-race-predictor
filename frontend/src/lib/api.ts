@@ -184,6 +184,8 @@ export interface Overview {
   clinch: (Clinch & { champion: DriverCard; constructors: (Clinch & { winner_name?: string }) | null }) | null;
   model: { overall: Metrics; baselines: Record<string, Metrics>; live_model: { trained_through: [number, number]; events: number } } | null;
   data: { last_refresh?: string };
+  /** between seasons: next season's first race, from its calendar or, until that's out, as announced */
+  opener?: { season: number; race_name: string; circuit_id: string; date: string; race_start: string | null; announced: boolean } | null;
 }
 
 export interface StandingDriver extends DriverCard {
@@ -314,6 +316,49 @@ export interface DriverSeason extends DriverCard {
   best_finish: number | null;
   quali_h2h: [number, number];
   form: Array<{ round: number; pos: number | null; grid: number | null }>;
+}
+
+/** One circuit in a driver's record: average finish wherever they've finished at least twice. */
+export interface CircuitForm {
+  circuit_id: string;
+  name: string;
+  avg: number;
+  finishes: number;
+  best: number;
+}
+
+/** One driver's season, for their own page. */
+export interface DriverDetail {
+  season: number;
+  driver: DriverSeason;
+  position: number;
+  rounds: Array<{
+    round: number;
+    race_name: string | null;
+    grid: number | null;
+    pos: number | null;
+    status: string;
+    points: number;
+    model: { p_win: number; p_podium: number; exp_pos: number } | null;
+  }>;
+  teammate: (DriverCard & { rounds: number; races: [number, number]; quali: [number, number]; points: [number, number] }) | null;
+  circuits: { best: CircuitForm[]; worst: CircuitForm[]; since: number };
+  seasons: number[];
+}
+
+/** The season replayed: the model's title odds after every round, and the turning points. */
+export interface SeasonStory {
+  season: number;
+  n_rounds: number;
+  rounds_done: number;
+  finished: boolean;
+  n_sims: number;
+  champion: string;
+  decided: boolean;
+  contenders: DriverCard[];
+  steps: Array<{ after: number; race_name: string | null; odds: Record<string, number>; leader: string | null; points: Record<string, number> }>;
+  beats: Array<{ after: number; kind: "start" | "lead" | "swing" | "wobble" | "settled" | "now"; text: string }>;
+  upsets: Array<{ round: number; race_name: string | null; winner: string; winner_name: string; p_win: number; favourite_name: string; favourite_p_win: number }>;
 }
 
 export interface DriversResponse {

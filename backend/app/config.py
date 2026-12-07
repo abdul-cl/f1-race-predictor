@@ -50,3 +50,12 @@ SIM_MAX = 20000
 
 # Seasons that started a new set of technical regulations: carry-over form is weaker.
 NEW_REGULATION_SEASONS = {2014, 2017, 2022, 2026}
+
+# The next season's opening race as announced, for the homepage countdown in the months before its
+# calendar reaches the data (Jolpica publishes it later). The refresh already fetches next season's
+# calendar as soon as it exists, and then that takes over. Bahrain opens 2027 (formula1.com, 2027
+# calendar: 12-14 March); the start time is Bahrain's usual evening race until the data confirms it.
+ANNOUNCED_OPENERS: dict[int, dict] = {
+    2027: {"race_name": "Bahrain Grand Prix", "circuit_id": "bahrain", "date": "2027-03-14",
+           "race_start": "2027-03-14T15:00:00Z"},
+}

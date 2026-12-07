@@ -49,14 +49,13 @@
      outputs what classes use). */
   :root {
     --color-focus: #ffc72c;
-    /* six categorical chart slots, validated for colour-blind separation on the chart surface
-       (and re-validated separately for the light theme below) */
+    /* the three chart line colours: any two stay easy to tell apart, colour-blind readers included,
+       checked pair by pair on the chart surface (and again for the light theme below). No palette
+       keeps more than three apart like that, so a fourth to sixth line reuses them dashed
+       (LineChart.tsx) */
     --color-series-1: #3987e5;
     --color-series-2: #d95926;
     --color-series-3: #199e70;
-    --color-series-4: #c98500;
-    --color-series-5: #d55181;
-    --color-series-6: #0ca30c;
     /* heatmap ramp: dark theme runs dark -> light purple (low values sink into the surface) */
     --heat-l0: 0.275;
     --heat-dir: 1;
@@ -87,9 +86,6 @@
     --color-series-1: #2a78d6;
     --color-series-2: #eb6834;
     --color-series-3: #1baf7a;
-    --color-series-4: #eda100;
-    --color-series-5: #e87ba4;
-    --color-series-6: #008300;
 
     /* light theme: near-white -> deep purple */
     --heat-l0: 0.975;
@@ -388,6 +384,24 @@
     filter: brightness(2.4);
     box-shadow: 0 0 22px var(--color-purple);
   }
+}
+
+/* the countdown's numbers roll in from above as they change, like a timing screen's */
+.tick-in {
+  display: inline-block;
+  animation: tick-in 380ms var(--ease-flag);
+}
+@keyframes tick-in {
+  from {
+    opacity: 0.2;
+    transform: translateY(-0.35em);
+  }
+}
+
+/* a title settled: its turning point wears the chequered flag */
+.chequer-mark {
+  background: repeating-conic-gradient(#f1f0ea 0 25%, #16191d 0 50%) 0 0 / 8px 8px;
+  color: transparent;
 }
 
 /* the phone menu: the sheet fades up and the pages come out one after another, leaning into the turn,

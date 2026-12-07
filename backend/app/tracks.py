@@ -25,6 +25,8 @@ from .store import DataStore
 log = logging.getLogger(__name__)
 
 OUT = config.BACKEND_DIR.parent / "frontend" / "src" / "data" / "tracks.json"
+# the API keeps its own copy, for the link previews it draws (it's deployed without the frontend)
+API_COPY = config.BACKEND_DIR / "app" / "assets" / "tracks.json"
 N_POINTS = 300
 WIDTH = 1000.0
 PAD = 40.0
@@ -111,6 +113,7 @@ def build_tracks(out: Path = OUT) -> dict:
                 "country": race["country"], "season": season, **_normalize(pts),
             }
             log.info("track %s (%s %s): %d points", race["circuit_id"], season, race["race_name"], len(pts))
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(tracks, separators=(",", ":")))
+    for path in (out, API_COPY):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(tracks, separators=(",", ":")))
     return tracks

@@ -1,20 +1,6 @@
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 
-import {
-  api,
-  type Championship,
-  type DriversResponse,
-  type GridLabOptions,
-  type ModelReport,
-  type Overview,
-  type QualiPrediction,
-  type RacePrediction,
-  type Season,
-  type SeasonsInfo,
-  type SimOptions,
-  type SimRequest,
-  type SimResult,
-} from "./api";
+import { api, type Championship, type DriversResponse, type GridLabOptions, type ModelReport, type Overview, type QualiPrediction, type RacePrediction, type Season, type SeasonsInfo, type SimOptions, type SimRequest, type SimResult, type DriverDetail, type SeasonStory } from "./api";
 
 export const useOverview = () => useQuery({ queryKey: ["overview"], queryFn: () => api.get<Overview>("/api/overview") });
 
@@ -68,6 +54,21 @@ export const useGridLabOptions = () =>
 
 export const useModelReport = () =>
   useQuery({ queryKey: ["model"], queryFn: () => api.get<ModelReport>("/api/model"), staleTime: 30 * 60_000 });
+
+export const useDriver = (season?: number, driverId?: string) =>
+  useQuery({
+    queryKey: ["driver", season, driverId],
+    queryFn: () => api.get<DriverDetail>(`/api/driver/${season}/${driverId}`),
+    enabled: !!season && !!driverId,
+  });
+
+export const useSeasonStory = (season?: number) =>
+  useQuery({
+    queryKey: ["season-story", season],
+    queryFn: () => api.get<SeasonStory>(`/api/season-story/${season}`),
+    enabled: !!season,
+    staleTime: 30 * 60_000,
+  });
 
 export const useDrivers = (season?: number) =>
   useQuery({

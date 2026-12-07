@@ -6,8 +6,10 @@ import { Factors } from "../components/Factors";
 import { Heatmap } from "../components/Heatmap";
 import { NightTrack } from "../components/NightTrack";
 import { RacePicker } from "../components/RacePicker";
+import { ShareButton, usePageTitle } from "../components/ShareButton";
 import { SimField } from "../components/SimField";
-import { Chevron, DriverTag, ErrorState, Loading, Page, ProbBar, RowStats, SectionTitle } from "../components/ui";
+import { SpeedMap } from "../components/SpeedMap";
+import { Chevron, DriverTag, ErrorState, Headshot, Loading, Page, ProbBar, RowStats, SectionTitle } from "../components/ui";
 import type { RaceDriver, RacePrediction } from "../lib/api";
 import { argmax, longDate, num, pct } from "../lib/format";
 import { NARROW, useMedia } from "../lib/media";
@@ -23,6 +25,9 @@ export function RacePage() {
   const season = params.season ? Number(params.season) : fallback?.season;
   const round = params.round ? Number(params.round) : fallback?.round;
   const race = useRace(season, round);
+  const told = race.data ? raceStory(race.data) : null;
+  const shareTitle = race.data && told ? `${race.data.race_name}: ${told.headline}` : null;
+  usePageTitle(shareTitle ?? "Race prediction");
 
   if (!season || !round) {
     return <Page>{overview.error ? <ErrorState error={overview.error} /> : <Loading />}</Page>;
@@ -53,6 +58,7 @@ export function RacePage() {
               {r.mode === "completed" && r.model.note ? `${r.model.note}.` : (MODE_LINE[r.mode] ?? "")}
             </p>
           )}
+          {shareTitle && <ShareButton className="mt-6" title={shareTitle} text={story?.sub} />}
         </div>
         {/* phones: the picker sits above the story, so the story runs straight into the dots */}
         <div className="order-first shrink-0 lg:order-last">
@@ -70,6 +76,7 @@ export function RacePage() {
             </SectionTitle>
             <RaceTable r={r} />
           </section>
+          <Why r={r} />
           {/* finished races keep the headline odds only, not every finishing position */}
           {r.drivers.some((d) => d.dist?.length) && (
             <section className="mt-20">
@@ -84,6 +91,9 @@ export function RacePage() {
               />
             </section>
           )}
+          <div className="mt-20">
+            <SpeedMap circuitId={r.circuit_id} circuitName={r.circuit_name} />
+          </div>
           {r.mode === "completed" && (
             <p className="mt-12 text-asphalt-400">
               <Link className="underline underline-offset-4 hover:text-paint" to="/how-it-works">See how often the model gets it right</Link>
@@ -193,7 +203,7 @@ function RaceTable({ r }: { r: RacePrediction }) {
                             <p className={`mb-3 text-sm text-asphalt-300 ${compact ? "mt-5 border-t border-asphalt-750 pt-4" : ""}`}>
                               Why the model rates {x.family_name} where it does, compared with an average car in this race:
                             </p>
-                            <Factors factors={x.factors} />
+                            <Factors factors={x.factors} who={x.family_name} />
                           </>
                         )}
                       </div>
@@ -213,6 +223,39 @@ function RaceTable({ r }: { r: RacePrediction }) {
         </p>
       )}
     </div>
+  );
+}
+
+/**
+ * Before a race: the model's reasons for its top three, side by side. What lifts each of them, and
+ * what holds them back, compared with an average car in this race. (Finished races keep the odds,
+ * not the reasons.)
+ */
+function Why({ r }: { r: RacePrediction }) {
+  const top = r.drivers.slice(0, 3);
+  if (r.mode === "completed" || !top.length || !top.every((x) => x.factors?.length)) return null;
+  return (
+    <section className="mt-20">
+      <SectionTitle note="What lifts each of the top three, and what holds them back, compared with an average car in this race.">
+        Why the model rates them
+      </SectionTitle>
+      <div className="grid gap-5 md:grid-cols-3">
+        {top.map((x) => (
+          <div key={x.driver_id} className="panel p-5">
+            <div className="flex items-center gap-3">
+              <Headshot driver={x} size={44} />
+              <div className="min-w-0">
+                <p className="truncate font-semibold">{x.name}</p>
+                <p className="tnum text-sm text-asphalt-400">{pct(x.p_win)} to win</p>
+              </div>
+            </div>
+            <div className="mt-5">
+              <Factors factors={x.factors!} who={x.family_name} compact />
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 

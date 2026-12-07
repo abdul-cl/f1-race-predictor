@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 
 import { Headline } from "../components/Headline";
+import { usePageTitle } from "../components/ShareButton";
 import { ErrorState, Headshot, Loading, Page, Select, TeamStripe } from "../components/ui";
 import type { DriverSeason } from "../lib/api";
 import { num, ordinal, points } from "../lib/format";
@@ -17,6 +18,7 @@ export function Drivers() {
   const seasons = useSeasons();
   const season = params.season ? Number(params.season) : seasons.data?.current;
   const q = useDrivers(season);
+  usePageTitle(season ? `The ${season} drivers` : "Drivers");
 
   if (!season) return <Page>{seasons.error ? <ErrorState error={seasons.error} /> : <Loading />}</Page>;
   const drivers = q.data?.drivers ?? [];
@@ -71,7 +73,7 @@ export function Drivers() {
           </div>
           <ol className="border-b border-asphalt-800">
             {drivers.map((d, i) => (
-              <Row key={d.driver_id} d={d} pos={i + 1} modelRank={rank[d.driver_id]} n={drivers.length} best={best} />
+              <Row key={d.driver_id} d={d} pos={i + 1} modelRank={rank[d.driver_id]} n={drivers.length} best={best} season={season} />
             ))}
           </ol>
           <p className="mt-4 text-sm text-asphalt-400">
@@ -83,8 +85,8 @@ export function Drivers() {
   );
 }
 
-function Row({ d, pos, modelRank, n, best }: {
-  d: DriverSeason; pos: number; modelRank?: number; n: number;
+function Row({ d, pos, modelRank, n, best, season }: {
+  d: DriverSeason; pos: number; modelRank?: number; n: number; season: number;
   best: { wins: number; podiums: number; poles: number; finish: number };
 }) {
   const purple = (on: boolean) => (on ? "text-purple font-semibold" : "");
@@ -93,7 +95,7 @@ function Row({ d, pos, modelRank, n, best }: {
       <span className="display text-2xl text-asphalt-400 lg:text-3xl">{pos}</span>
       <Headshot driver={d} size={44} />
       <div className="min-w-0">
-        <p className="truncate font-bold">{d.name}</p>
+        <Link to={`/driver/${d.driver_id}/${season}`} className="block truncate font-bold underline-offset-4 hover:underline">{d.name}</Link>
         <p className="flex items-center gap-2 truncate text-sm text-asphalt-400">
           <TeamStripe colour={d.team.colour} className="h-3.5" />
           {d.team.name}

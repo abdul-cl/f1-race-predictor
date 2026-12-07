@@ -3,30 +3,28 @@ import { area, line } from "d3-shape";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { gsap, ScrollTrigger, useReducedMotion } from "../lib/motion";
+import { useWidth } from "../lib/useWidth";
 
-/** Categorical slots (CSS variables, so they follow the theme). Validated for colour-blind
- * separation on the chart surface in both themes; use them in this order and keep a series on
- * the same slot when others come and go. */
-export const SERIES = [1, 2, 3, 4, 5, 6].map((i) => `var(--color-series-${i})`);
+// a line's colour and dashes come from its slot (lib/slots.ts): three colours, solid then dashed
+const DASH = "6 4";
+
+/** A short sample of a line, for legends, keys and tooltips: its colour, and its dashes if it has them. */
+export function LineKey({ colour, dashed = false, className = "" }: { colour: string; dashed?: boolean; className?: string }) {
+  return (
+    <svg aria-hidden="true" width="16" height="4" viewBox="0 0 16 4" className={`shrink-0 ${className}`}>
+      <path d="M1 2h14" style={{ stroke: colour }} strokeWidth="2.5" strokeLinecap={dashed ? "butt" : "round"} strokeDasharray={dashed ? "4 2.5" : undefined} />
+    </svg>
+  );
+}
 
 export interface Series {
   id: string;
   label: string;
   colour: string;
+  /** drawn dashed: a fourth to sixth line, telling itself apart from the solid line in its colour */
+  dashed?: boolean;
   points: Array<{ x: number; y: number }>;              // solid: what happened
   projected?: Array<{ x: number; y: number; lo: number; hi: number }>; // dashed median + 10-90% band
-}
-
-function useWidth<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
-  const [w, setW] = useState(640);
-  useEffect(() => {
-    if (!ref.current) return;
-    const ro = new ResizeObserver(([e]) => setW(e.contentRect.width));
-    ro.observe(ref.current);
-    return () => ro.disconnect();
-  }, []);
-  return [ref, w] as const;
 }
 
 /** y of a series at data-x `xv`, interpolating between its points (solid, then projected). */
@@ -70,7 +68,7 @@ export function LineChart({
 }) {
   const reduced = useReducedMotion();
   const motion = animate && !reduced;
-  const [ref, width] = useWidth<HTMLDivElement>();
+  const [ref, width, measured] = useWidth<HTMLDivElement>();
   const [hoverX, setHoverX] = useState<number | null>(null);
   const [table, setTable] = useState(false);
   const clipId = `clip-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
@@ -117,6 +115,10 @@ export function LineChart({
   ends.forEach((e, i) => {
     e.y = Math.max(e.y0, i ? (ends[i - 1].y as number) + 14 : -Infinity);
   });
+  // ...and kept inside the plot: lines that all end at zero stack their labels upwards from the baseline
+  for (let i = ends.length - 1; i >= 0; i--) {
+    ends[i].y = Math.min(ends[i].y as number, i < ends.length - 1 ? (ends[i + 1].y as number) - 14 : innerH);
+  }
 
   const xStep = Math.max(1, Math.ceil(allX.length / Math.max(2, Math.floor(innerW / 48))));
   const valueAt = (s: Series, xv: number) =>
@@ -170,9 +172,10 @@ export function LineChart({
     place(0);
   });
 
-  // first time in view: build the frame, then draw the lines
+  // first time in view: build the frame, then draw the lines. Not before the chart knows its width:
+  // the stand-in width has a different set of axis labels, and the reveal would miss the real ones.
   useEffect(() => {
-    if (!motion) return;
+    if (!motion || !measured) return;
     const el = ref.current;
     if (!el) return;
     const st = ScrollTrigger.create({
@@ -193,18 +196,28 @@ export function LineChart({
     });
     return () => st.kill();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [motion]);
+  }, [motion, measured]);
 
   // the lines changed: glide the frame to the new range, then draw them again
   const signature = series.map((s) => `${s.id}:${s.points.length}:${s.points[s.points.length - 1]?.y ?? ""}:${s.projected?.length ?? 0}`).join("|");
   const yTopRef = useRef(yTop);
   yTopRef.current = yTop;
+  const shown = useRef({ signature, top });
   useEffect(() => {
-    if (!motion || !drawn.current) {
+    const changed = shown.current.signature !== signature || shown.current.top !== top;
+    shown.current = { signature, top };
+    // nothing to redraw (first run, or only the motion setting changed), or the first reveal hasn't happened
+    if (!motion || !drawn.current || !changed) {
       setYTop(top);
       return;
     }
     tl.current?.kill();
+    // if that cut the first reveal short, finish the frame at once
+    const frame = frameRef.current;
+    if (frame) {
+      gsap.set(frame.querySelectorAll("[data-grid]"), { scaleX: 1 });
+      gsap.set(frame.querySelectorAll("[data-axis]"), { autoAlpha: 1 });
+    }
     place(0);
     gsap.set(endsRef.current, { autoAlpha: 0 });
     const range = { v: yTopRef.current };
@@ -237,7 +250,7 @@ export function LineChart({
         <ul className="mb-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-asphalt-300" aria-label="Legend">
           {series.map((s) => (
             <li key={s.id} className="flex items-center gap-2">
-              <span aria-hidden="true" className="inline-block h-0.5 w-4 rounded" style={{ background: s.colour }} />
+              <LineKey colour={s.colour} dashed={s.dashed} />
               {s.label}
             </li>
           ))}
@@ -288,7 +301,15 @@ export function LineChart({
               )}
               {series.map((s) => (
                 <g key={s.id}>
-                  <path d={lineGen(s.points) ?? ""} fill="none" style={{ stroke: s.colour }} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+                  <path
+                    d={lineGen(s.points) ?? ""}
+                    fill="none"
+                    style={{ stroke: s.colour }}
+                    strokeWidth={2}
+                    strokeLinejoin="round"
+                    strokeLinecap={s.dashed ? "butt" : "round"}
+                    strokeDasharray={s.dashed ? DASH : undefined}
+                  />
                   {s.projected?.length ? (
                     <path
                       d={lineGen([...(s.points.length ? [s.points[s.points.length - 1]] : []), ...s.projected]) ?? ""}
@@ -363,7 +384,7 @@ export function LineChart({
               .sort((a, b) => (b.v as number) - (a.v as number))
               .map(({ s, v }) => (
                 <p key={s.id} className="flex items-center gap-2">
-                  <span aria-hidden="true" className="inline-block h-0.5 w-3 rounded" style={{ background: s.colour }} />
+                  <LineKey colour={s.colour} dashed={s.dashed} />
                   <span className="tnum font-semibold">{formatY(v as number)}</span>
                   <span className="text-asphalt-400">{s.label}</span>
                 </p>

@@ -15,6 +15,7 @@ import { motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Headline } from "../components/Headline";
+import { usePageTitle } from "../components/ShareButton";
 import ClickSpark, { type ClickSparkHandle } from "../components/bits/ClickSpark";
 import { Factors } from "../components/Factors";
 import { SimField } from "../components/SimField";
@@ -43,6 +44,7 @@ function useDebounced<T>(value: T, ms: number): T {
 }
 
 export function GridLab() {
+  usePageTitle("Grid Lab");
   const opts = useGridLabOptions();
   const [order, setOrder] = useState<string[]>([]);
   const [pitlane, setPitlane] = useState<string[]>([]);
@@ -296,7 +298,7 @@ function Results({ res, selected, onSelect, fetching }: { res: RacePrediction; s
             {selected === x.driver_id && sel?.factors && (
               <div className="panel mb-3 p-4">
                 <p className="mb-3 text-sm text-asphalt-300">What decides {x.family_name}'s race from this slot:</p>
-                <Factors factors={sel.factors} />
+                <Factors factors={sel.factors} who={x.family_name} />
               </div>
             )}
           </motion.li>

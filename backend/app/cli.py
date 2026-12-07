@@ -104,6 +104,23 @@ def cmd_tracks(args) -> None:
     print(f"wrote {len(tracks)} circuit outlines to {OUT}")
 
 
+def cmd_story(args) -> None:
+    from .predictor import Predictor
+    from .store import DataStore
+    from . import story
+
+    store = DataStore()
+    store.load()
+    pred = Predictor(store)
+    if args.seasons:
+        a, _, b = args.seasons.partition("-")
+        seasons = list(range(int(a), int(b or a) + 1))
+    else:
+        seasons = [store.current_season()]
+    wrote = story.save(pred, seasons, if_stale=args.if_stale)
+    print(f"replayed {wrote or 'nothing new'} into {story.STORIES}")
+
+
 def cmd_info(args) -> None:
     from . import config
     from .store import DataStore
@@ -153,6 +170,11 @@ def main(argv=None) -> None:
 
     p = sub.add_parser("tracks")
     p.set_defaults(func=cmd_tracks)
+
+    p = sub.add_parser("story", help="replay a season round by round for the season review page")
+    p.add_argument("--seasons", default="", help="e.g. 2026 or 2014-2026 (default: the current season)")
+    p.add_argument("--if-stale", action="store_true", help="skip seasons whose saved replay already has the latest race")
+    p.set_defaults(func=cmd_story)
 
     p = sub.add_parser("info")
     p.set_defaults(func=cmd_info)

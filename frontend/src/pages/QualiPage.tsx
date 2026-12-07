@@ -4,7 +4,9 @@ import { useNavigate, useParams } from "react-router";
 import { Headline } from "../components/Headline";
 import { Heatmap } from "../components/Heatmap";
 import { RacePicker } from "../components/RacePicker";
+import { ShareButton, usePageTitle } from "../components/ShareButton";
 import { SimField } from "../components/SimField";
+import { SpeedMap } from "../components/SpeedMap";
 import { Chevron, DriverTag, ErrorState, Loading, Page, ProbBar, RowStats, SectionTitle } from "../components/ui";
 import type { QualiDriver, QualiPrediction } from "../lib/api";
 import { argmax, longDate, num, pct } from "../lib/format";
@@ -21,6 +23,9 @@ export function QualiPage() {
   const season = params.season ? Number(params.season) : fallback?.season;
   const round = params.round ? Number(params.round) : fallback?.round;
   const q = useQuali(season, round);
+  const told = q.data ? qualiStory(q.data) : null;
+  const shareTitle = q.data && told ? `${q.data.race_name} qualifying: ${told.headline}` : null;
+  usePageTitle(shareTitle ?? "Qualifying prediction");
 
   if (!season || !round) return <Page>{overview.error ? <ErrorState error={overview.error} /> : <Loading />}</Page>;
   const d = q.data;
@@ -37,6 +42,7 @@ export function QualiPage() {
           <Headline className="display mt-4 text-4xl sm:text-6xl xl:text-7xl">{story?.headline || " "}</Headline>
           {story?.sub && <p className="mt-6 max-w-3xl text-xl leading-snug text-asphalt-300 md:text-2xl">{story.sub}</p>}
           {d && <p className="mt-4 max-w-3xl text-asphalt-400">{modeText(d)}</p>}
+          {shareTitle && <ShareButton className="mt-6" title={shareTitle} text={story?.sub} />}
         </div>
         <div className="order-first shrink-0 lg:order-last">
           <RacePicker season={season} round={round} onChange={(s, r) => navigate(`/qualifying/${s}/${r}`)} />
@@ -66,6 +72,9 @@ export function QualiPage() {
               <Heatmap caption={`Chance of each qualifying position, ${d.race_name}`} rows={d.drivers.map((x) => ({ driver: x, dist: x.dist! }))} />
             </section>
           )}
+          <div className="mt-20">
+            <SpeedMap circuitId={d.circuit_id} circuitName={d.circuit_name} />
+          </div>
         </div>
       )}
     </Page>

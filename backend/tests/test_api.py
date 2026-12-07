@@ -258,3 +258,72 @@ def test_errors_are_json(client):
     assert r.status_code == 404 and "detail" in r.json()
     r = client.post("/api/simulate", json={"season": "x"})
     assert r.status_code == 422 and "detail" in r.json()
+
+
+def test_link_previews_give_each_page_a_card(client):
+    """Social apps' link-preview fetchers (routed here by vercel.json) get the page's title and picture."""
+    bot = {"user-agent": "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)"}
+    page = client.get("/race/2029/5", headers=bot)
+    assert page.status_code == 200 and page.headers["content-type"].startswith("text/html")
+    assert 'property="og:title"' in page.text and 'name="twitter:card" content="summary_large_image"' in page.text
+    img = page.text.split('property="og:image" content="')[1].split('"')[0]
+    assert img.split("://", 1)[1].startswith("testserver/api/og/race/2029/5.png?v=")  # absolute, as apps need
+    png = client.get(img.split("testserver", 1)[1])
+    assert png.status_code == 200 and png.headers["content-type"] == "image/png"
+    assert png.content[:8] == b"\x89PNG\r\n\x1a\n"
+    assert "og:title" in client.get("/", headers=bot).text  # the homepage
+    assert client.get("/api/og/somewhere/unknown.png").status_code == 200  # anything else: the default card
+    assert client.get("/api/no-such-thing").status_code == 404  # unknown API paths are still JSON 404s
+
+
+def test_driver_page_has_the_season_the_teammate_and_the_circuits(client):
+    table = client.get("/api/drivers/2029").json()["drivers"]
+    who = table[0]["driver_id"]
+    d = client.get(f"/api/driver/2029/{who}").json()
+    assert d["driver"]["driver_id"] == who and d["position"] == 1
+    assert d["rounds"] and all({"round", "pos", "model"} <= set(r) for r in d["rounds"])
+    assert d["teammate"] and sum(d["teammate"]["races"]) <= d["teammate"]["rounds"]
+    assert d["teammate"]["points"][0] == table[0]["points"]  # season totals, sprints included
+    assert 2029 in d["seasons"]
+    assert client.get("/api/driver/2029/nobody").status_code == 404
+
+
+def test_season_story_follows_the_title_fight(client):
+    """The season replayed: the title odds after every round, and the turning points."""
+    from app import story
+
+    pred = client.app.state.predictor
+    s = story.build(pred, 2029, n_sims=500)
+    assert s["steps"][0]["after"] == 0 and len(s["steps"]) == s["rounds_done"] + 1
+    for step in s["steps"]:
+        assert 0.98 <= sum(step["odds"].values()) <= 1.02 or step["after"] == s["n_rounds"]
+    assert s["beats"][0]["kind"] == "start" and s["beats"] == sorted(s["beats"], key=lambda b: b["after"])
+    assert all(u["p_win"] <= 1 for u in s["upsets"])
+    assert client.get("/api/season-story/1999").status_code == 404  # nothing replayed
+
+
+def test_turning_points_read_right_when_the_last_race_decides_it():
+    """A title won at the last race is told once, with who the model backed going in; an earlier
+    takeover is told as the moment the champion became the favourite."""
+    from app.story import _beats
+
+    names = {1: "Bahrain Grand Prix", 2: "Abu Dhabi Grand Prix"}
+    cards = {"ver": {"name": "Max Verstappen", "family_name": "Verstappen"},
+             "ham": {"name": "Lewis Hamilton", "family_name": "Hamilton"}}
+    clinch = {"winner": "ver", "clinched_round": 2, "races_to_spare": 0}
+
+    late = [{"after": 0, "odds": {"ham": 0.7, "ver": 0.3}},
+            {"after": 1, "odds": {"ham": 0.65, "ver": 0.35}},
+            {"after": 2, "odds": {"ver": 1.0}}]
+    beats = _beats(late, "ver", cards, clinch, names, True)
+    assert [b["kind"] for b in beats] == ["start", "settled"]
+    assert beats[-1]["text"] == ("Settled at the very last round, the Abu Dhabi Grand Prix. Going into it, the model had "
+                                 "Lewis Hamilton ahead at 65 in 100, and Verstappen at 35.")
+
+    early = [{"after": 0, "odds": {"ham": 0.6, "ver": 0.4}},
+             {"after": 1, "odds": {"ver": 0.55, "ham": 0.45}},
+             {"after": 2, "odds": {"ver": 1.0}}]
+    beats = _beats(early, "ver", cards, clinch, names, True)
+    assert [b["kind"] for b in beats] == ["start", "lead", "settled"]
+    assert beats[1]["text"] == "After the Bahrain Grand Prix, Verstappen became the favourite at 55 in 100, and stayed that way."
+    assert beats[2]["text"] == "Settled at the very last round, the Abu Dhabi Grand Prix."

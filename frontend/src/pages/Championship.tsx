@@ -3,7 +3,8 @@ import { Link, useNavigate, useParams } from "react-router";
 
 import { Headline } from "../components/Headline";
 import { LitName } from "../components/LitName";
-import { LineChart, SERIES } from "../components/LineChart";
+import { LineChart, LineKey } from "../components/LineChart";
+import { ShareButton, usePageTitle } from "../components/ShareButton";
 import { SimField } from "../components/SimField";
 import { DriverTag, ErrorState, Loading, Page, ProbBar, SectionTitle, Select, TeamStripe } from "../components/ui";
 import type { Championship as Champ, DriverCard, StandingDriver } from "../lib/api";
@@ -12,6 +13,7 @@ import { TOUCH, useMedia } from "../lib/media";
 import { useTowerIn } from "../lib/motion";
 import { useChampionship, useSeason, useSeasons } from "../lib/queries";
 import { inHundred } from "../lib/story";
+import { lineStyle, SLOTS } from "../lib/slots";
 
 export function Championship() {
   const params = useParams();
@@ -20,13 +22,14 @@ export function Championship() {
   const season = params.season ? Number(params.season) : seasons.data?.current;
   const champ = useChampionship(season);
   const sched = useSeason(season);
-
-  if (!season) return <Page>{seasons.error ? <ErrorState error={seasons.error} /> : <Loading />}</Page>;
-  const c = champ.data;
   const isCurrent = season === seasons.data?.current;
-  const raceNames = Object.fromEntries((sched.data?.races ?? []).map((r) => [r.round, shortRaceName(r.race_name)]));
+  const c = champ.data;
   const told = c ? tellTitle(c, isCurrent) : null;
   const team = c ? tellTeam(c, isCurrent, told?.who?.team.id) : null;
+  usePageTitle(told ? `The ${season} championship: ${told.headline}` : season ? `The ${season} championship` : "Championship");
+
+  if (!season) return <Page>{seasons.error ? <ErrorState error={seasons.error} /> : <Loading />}</Page>;
+  const raceNames = Object.fromEntries((sched.data?.races ?? []).map((r) => [r.round, shortRaceName(r.race_name)]));
 
   return (
     <Page>
@@ -73,6 +76,10 @@ export function Championship() {
               <p className="mt-4 max-w-3xl text-lg leading-snug text-asphalt-300 md:text-xl">{team.line}</p>
             </div>
           )}
+          <div className="mt-8 flex flex-wrap gap-3">
+            {told && <ShareButton title={`The ${season} championship: ${told.headline}`} text={team?.line} />}
+            {season >= 2014 && <Link to={`/season/${season}`} className="btn btn-ghost">How sure was the model? The season replayed</Link>}
+          </div>
         </div>
         <div className="order-first shrink-0 lg:order-last">
           <Select label="Season" value={season} onChange={(v) => navigate(`/championship/${v}`)}>
@@ -260,7 +267,7 @@ function Progress({ c, raceNames }: { c: Champ; raceNames: Record<number, string
   const touch = useMedia(TOUCH);
   const drivers = c.standings.drivers;
   const rounds = c.standings.progression.progression;
-  const top = drivers.slice(0, SERIES.length).map((d, slot) => ({ id: d.driver_id, slot }));
+  const top = drivers.slice(0, SLOTS).map((d, slot) => ({ id: d.driver_id, slot }));
   const [picked, setPicked] = useState(top);
   const [full, setFull] = useState(false); // someone tried to add a seventh driver
   const isTop = picked.length === top.length && top.every((t) => picked.some((p) => p.id === t.id));
@@ -277,12 +284,12 @@ function Progress({ c, raceNames }: { c: Champ; raceNames: Record<number, string
       setFull(false);
       return;
     }
-    if (picked.length >= SERIES.length) {
+    if (picked.length >= SLOTS) {
       setFull(true);
       return;
     }
     const used = new Set(picked.map((p) => p.slot));
-    setPicked([...picked, { id, slot: SERIES.findIndex((_, i) => !used.has(i)) }]);
+    setPicked([...picked, { id, slot: [...Array(SLOTS).keys()].find((i) => !used.has(i))! }]);
   };
 
   const series = drivers
@@ -290,7 +297,7 @@ function Progress({ c, raceNames }: { c: Champ; raceNames: Record<number, string
     .map((d) => ({
       id: d.driver_id,
       label: d.code,
-      colour: SERIES[picked.find((p) => p.id === d.driver_id)!.slot],
+      ...lineStyle(picked.find((p) => p.id === d.driver_id)!.slot),
       points: rounds.map((r) => ({ x: r.round, y: r.drivers[d.driver_id] ?? 0 })),
     }));
 
@@ -316,7 +323,7 @@ function Progress({ c, raceNames }: { c: Champ; raceNames: Record<number, string
             >
               <TeamStripe colour={d.team.colour} className="h-4" />
               <span className="font-semibold">{d.code}</span>
-              {p && <span aria-hidden="true" className="h-[3px] w-4 rounded-full" style={{ background: SERIES[p.slot] }} />}
+              {p && <LineKey {...lineStyle(p.slot)} />}
             </button>
           );
         })}
