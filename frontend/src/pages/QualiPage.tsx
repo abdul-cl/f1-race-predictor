@@ -2,10 +2,12 @@ import { useNavigate, useParams } from "react-router";
 
 import { Heatmap } from "../components/Heatmap";
 import { RacePicker } from "../components/RacePicker";
-import { Callout, DriverTag, ErrorState, Loading, Page, PageHeader, ProbBar, SectionTitle } from "../components/ui";
+import { SimField } from "../components/SimField";
+import { DriverTag, ErrorState, Loading, Page, ProbBar, SectionTitle } from "../components/ui";
 import type { QualiDriver, QualiPrediction } from "../lib/api";
 import { argmax, longDate, num, pct } from "../lib/format";
 import { useOverview, useQuali } from "../lib/queries";
+import { qualiStory } from "../lib/story";
 
 export function QualiPage() {
   const params = useParams();
@@ -18,26 +20,47 @@ export function QualiPage() {
 
   if (!season || !round) return <Page>{overview.error ? <ErrorState error={overview.error} /> : <Loading />}</Page>;
   const d = q.data;
+  const story = d ? qualiStory(d) : null;
+  const pole = d?.mode === "completed" ? d.drivers.find((x) => x.actual_pos === 1)?.driver_id : undefined;
   return (
     <Page>
-      <PageHeader
-        title={d ? `${d.race_name} qualifying` : "Qualifying prediction"}
-        intro={d ? <>{longDate(d.sessions?.quali ?? d.date)}. Who takes pole, and who makes it through to Q3.</> : null}
-        aside={<RacePicker season={season} round={round} onChange={(s, r) => navigate(`/qualifying/${s}/${r}`)} />}
-      />
+      {/* the answer first, then the sessions it comes from, then the whole field */}
+      <header className="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between">
+        <div className="max-w-4xl">
+          <p className="text-lg text-asphalt-300">
+            {d ? <>{d.race_name} qualifying. {longDate(d.sessions?.quali ?? d.date)}.</> : "Qualifying prediction"}
+          </p>
+          <h1 className="display mt-4 text-4xl sm:text-6xl xl:text-7xl">{story?.headline || " "}</h1>
+          {story?.sub && <p className="mt-6 max-w-3xl text-xl leading-snug text-asphalt-300 md:text-2xl">{story.sub}</p>}
+          {d && <p className="mt-4 max-w-3xl text-asphalt-400">{modeText(d)}</p>}
+        </div>
+        <div className="order-first shrink-0 lg:order-last">
+          <RacePicker season={season} round={round} onChange={(s, r) => navigate(`/qualifying/${s}/${r}`)} />
+        </div>
+      </header>
       {q.error && <ErrorState error={q.error} onRetry={() => q.refetch()} />}
       {!d && !q.error && <Loading label="Simulating qualifying" />}
       {d && (
-        <div className={q.isFetching && q.isPlaceholderData ? "opacity-60" : ""}>
-          <div className="mb-8 max-w-3xl">
-            <Callout tone={d.mode === "completed" ? "purple" : "pit"}>{modeText(d)}</Callout>
-          </div>
-          <QualiTable q={d} />
+        <div className={q.isFetching && q.isPlaceholderData ? "opacity-60 transition-opacity" : "transition-opacity"}>
+          <SimField
+            key={`${d.season}-${d.round}`}
+            entries={d.drivers.map((x) => ({ ...x, p_win: x.p_pole }))}
+            winner={pole}
+            what="qualifying sessions"
+            won="pole"
+            className="mt-14"
+          />
+          <section className="mt-20">
+            <SectionTitle note={d.mode === "completed" ? "The odds before qualifying, next to the real result." : undefined}>
+              The whole field
+            </SectionTitle>
+            <QualiTable q={d} />
+          </section>
           {d.drivers[0]?.dist && (
-            <div className="mt-16">
+            <section className="mt-20">
               <SectionTitle note="Each row adds up to 100%.">Where everyone could qualify</SectionTitle>
               <Heatmap caption={`Chance of each qualifying position, ${d.race_name}`} rows={d.drivers.map((x) => ({ driver: x, dist: x.dist! }))} />
-            </div>
+            </section>
           )}
         </div>
       )}
@@ -47,7 +70,7 @@ export function QualiPage() {
 
 function modeText(d: QualiPrediction) {
   if (d.mode === "completed")
-    return "Qualifying is over. These are the model's odds from before the session, from a version that never saw this season, next to the real result.";
+    return "These are the model's odds from before the session, from a version that never saw this season.";
   if (d.mode === "practice")
     return `Includes this weekend's practice pace (${(d.practice_sessions ?? []).map((s) => s.toUpperCase()).join(", ")}). Practice times are a strong clue, but teams hide their pace, so the model weighs them against recent form.`;
   return "No practice has run yet, so this rests on recent qualifying form, the car's pace, and each driver's record at this circuit. It sharpens after each practice session.";
@@ -79,19 +102,19 @@ function QualiTable({ q }: { q: QualiPrediction }) {
         <tbody>
           {d.map((x, i) => (
             <tr key={x.driver_id}>
-              <td className="tnum border-t border-asphalt-750 py-3 text-asphalt-400">{i + 1}</td>
-              <td className="border-t border-asphalt-750 py-3 pr-3"><DriverTag driver={x} /></td>
-              <Prob v={x.p_pole} best={i === best.pole} />
+              <td className="tnum border-t border-asphalt-800 py-3 text-lg font-bold text-asphalt-300">{i + 1}</td>
+              <td className="border-t border-asphalt-800 py-3 pr-3"><DriverTag driver={x} /></td>
+              <Prob v={x.p_pole} best={i === best.pole} bar />
               <Prob v={x.p_top3} best={i === best.top3} />
               <Prob v={x.p_q3} best={i === best.q3} />
               {hasFp && (
-                <td className={`tnum hidden border-t border-asphalt-750 py-3 pl-4 text-right sm:table-cell ${x.fp_gap_pct === fastestFp ? "text-purple" : "text-asphalt-300"}`}>
+                <td className={`tnum hidden border-t border-asphalt-800 py-3 pl-4 text-right sm:table-cell ${x.fp_gap_pct === fastestFp ? "text-purple" : "text-asphalt-300"}`}>
                   {fpCell(x)}
                 </td>
               )}
-              <td className="tnum border-t border-asphalt-750 py-3 pl-4 text-right">{num(x.exp_pos)}</td>
+              <td className="tnum border-t border-asphalt-800 py-3 pl-4 text-right">{num(x.exp_pos)}</td>
               {done && (
-                <td className="tnum border-t border-asphalt-750 py-3 pl-4 text-right font-semibold">
+                <td className="tnum border-t border-asphalt-800 py-3 pl-4 text-right font-semibold">
                   {x.actual_pos ? `P${x.actual_pos}` : "–"}
                 </td>
               )}
@@ -109,11 +132,12 @@ function fpCell(x: QualiDriver) {
   return x.fp_gap_pct === 0 ? "fastest" : `+${x.fp_gap_pct.toFixed(2)}%`;
 }
 
-function Prob({ v, best }: { v: number; best: boolean }) {
+/** A chance, in purple when it's the best in its column; only the pole column gets a bar. */
+function Prob({ v, best, bar = false }: { v: number; best: boolean; bar?: boolean }) {
   return (
-    <td className="border-t border-asphalt-750 py-3 pl-4">
+    <td className="border-t border-asphalt-800 py-3 pl-4">
       <span className={`tnum block text-[0.9375rem] font-semibold ${best ? "text-purple" : ""}`}>{pct(v)}</span>
-      <ProbBar value={v} best={best} className="mt-1.5 max-w-[7rem]" />
+      {bar && <ProbBar value={v} best={best} className="mt-1.5 max-w-[7rem]" />}
     </td>
   );
 }

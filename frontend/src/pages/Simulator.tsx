@@ -2,10 +2,12 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 
 import { LineChart, SERIES } from "../components/LineChart";
-import { Callout, DriverTag, ErrorState, Loading, Page, PageHeader, ProbBar, Segmented, SectionTitle, Select, TeamStripe } from "../components/ui";
+import { SimField } from "../components/SimField";
+import { DriverTag, ErrorState, Loading, Page, ProbBar, Segmented, SectionTitle, Select, TeamStripe } from "../components/ui";
 import type { SimOptions, SimRequest, SimResult } from "../lib/api";
 import { argmax, pct, points, shortRaceName } from "../lib/format";
 import { useSeasons, useSimOptions, useSimulate } from "../lib/queries";
+import { inHundred } from "../lib/story";
 
 const SIMS = [
   { value: 2000, label: "2,000" },
@@ -60,13 +62,19 @@ export function Simulator() {
 
   if (!season) return <Page>{seasons.error ? <ErrorState error={seasons.error} /> : <Loading />}</Page>;
   const o = options.data;
+  const told = sim.data && o ? tellSim(sim.data, o) : null;
 
   return (
     <Page>
-      <PageHeader
-        title="Season simulator"
-        intro="Pick a season and a round. Everything before that round is what really happened; everything after is played out by the model, thousands of times."
-      />
+      {/* the answer to the season on screen, rewritten after every run */}
+      <header className="max-w-4xl" aria-live="polite">
+        <p className="text-lg text-asphalt-300">
+          Season simulator. Pick a season and a round: everything before it really happened, and the model plays out the rest
+          thousands of times.
+        </p>
+        <h1 className="display mt-4 text-4xl sm:text-6xl xl:text-7xl">{told?.headline ?? "Replay any season"}</h1>
+        {told?.sub && <p className="mt-6 max-w-3xl text-xl leading-snug text-asphalt-300 md:text-2xl">{told.sub}</p>}
+      </header>
       {options.error && <ErrorState error={options.error} onRetry={() => options.refetch()} />}
       {o && fromRound && (
         <>
@@ -122,7 +130,7 @@ function Controls(p: {
   const adjusted = Object.values(p.teamAdj).some((v) => v !== 0);
 
   return (
-    <section aria-label="Simulation settings" className="panel mb-12 p-5 md:p-6">
+    <section aria-label="Simulation settings" className="mb-14 mt-12 border-y border-asphalt-750 py-6 md:py-8">
       <div className="grid gap-6 md:grid-cols-[auto_1fr]">
         <Select label="Season" value={p.season} onChange={(v) => p.onSeason(Number(v))}>
           {p.seasons.slice().reverse().map((s) => (
@@ -218,11 +226,32 @@ function Controls(p: {
   );
 }
 
-function Results({ r, o }: { r: SimResult; o: SimOptions }) {
+/** The simulated season in two sentences, in the same numbers the dots show: out of 100 seasons. */
+function tellSim(r: SimResult, o: SimOptions): { headline: string; sub: string } {
   const fav = r.drivers[0];
+  if (!fav) return { headline: "Replay any season", sub: "" };
+  const counts = inHundred(r.drivers.map((d) => d.p_title));
+  const n = (id: string) => counts[r.drivers.findIndex((d) => d.driver_id === id)] ?? 0;
+  const from = o.rounds.find((x) => x.round === r.from_round);
+  const start = r.from_round === 1 ? "Played out from before a single race" : `Played out from round ${r.from_round}${from ? `, the ${from.race_name}` : ""}`;
+  let real = "";
+  if (r.actual) {
+    const champ = r.drivers.find((d) => d.driver_id === r.actual!.champion);
+    if (champ) {
+      const c = n(champ.driver_id);
+      real = champ.driver_id === fav.driver_id
+        ? " That's who really won it."
+        : ` In reality ${champ.name} won it, ${c ? `${c} in 100` : "less than 1 in 100"} here.`;
+    }
+  }
+  return {
+    headline: `${fav.family_name} wins the ${r.season} title ${n(fav.driver_id)} times in 100`,
+    sub: `${start}, ${r.n_sims.toLocaleString()} times.${real}`,
+  };
+}
+
+function Results({ r, o }: { r: SimResult; o: SimOptions }) {
   const actual = r.actual;
-  const actualRow = actual ? r.drivers.find((d) => d.driver_id === actual.champion) : undefined;
-  const bestD = argmax(r.drivers.map((d) => d.p_title));
   const bestT = argmax(r.constructors.map((t) => t.p_title));
   const raceNames = Object.fromEntries(o.rounds.map((x) => [x.round, shortRaceName(x.race_name)]));
   const top = r.drivers.slice(0, 5);
@@ -235,47 +264,33 @@ function Results({ r, o }: { r: SimResult; o: SimOptions }) {
   }));
 
   return (
-    <div className="space-y-16">
+    <div className="space-y-20">
       <section>
-        <p className="max-w-3xl text-2xl font-semibold leading-snug md:text-[1.75rem]">
-          {r.from_round === 1 ? "Before a single race" : `From round ${r.from_round}`}, {fav.name} wins the title in{" "}
-          <span className="text-purple">{pct(fav.p_title)}</span> of {r.n_sims.toLocaleString()} simulated seasons.
-          {actual && actualRow && (
-            <span className="text-asphalt-300">
-              {" "}
-              {actual.champion === fav.driver_id
-                ? "That's who really won it."
-                : `In reality ${actualRow.name} won it, a ${pct(actualRow.p_title)} outcome here.`}
-            </span>
-          )}
-        </p>
+        <SimField
+          key={`${r.season}-${r.from_round}-${r.n_sims}-${r.points_system}`}
+          entries={r.drivers.map((d) => ({ ...d, p_win: d.p_title }))}
+          winner={actual?.champion}
+          won="champion"
+          what="seasons"
+          count={r.n_sims.toLocaleString()}
+        />
         <p className="mt-3 text-sm text-asphalt-400">{r.model}</p>
         {r.points_system !== "actual" && (
-          <div className="mt-4 max-w-2xl">
-            <Callout tone="pit">
-              Points before round {r.from_round} are re-scored with the{" "}
-              {o.points_systems.find((s) => s.id === r.points_system)?.label} system too.
-            </Callout>
-          </div>
+          <p className="mt-2 max-w-2xl text-sm text-asphalt-400">
+            Points before round {r.from_round} are re-scored with the{" "}
+            {o.points_systems.find((s) => s.id === r.points_system)?.label} system too.
+          </p>
         )}
       </section>
 
-      <div className="grid gap-12 lg:grid-cols-2">
-        <section>
-          <SectionTitle>Drivers' title</SectionTitle>
-          <OddsList rows={r.drivers.filter((d) => d.p_title >= 0.001).slice(0, 10).map((d, i) => ({
-            key: d.driver_id, label: <DriverTag driver={d} />, p: d.p_title, best: i === bestD, real: actual?.champion === d.driver_id,
-          }))} />
-        </section>
-        <section>
-          <SectionTitle>Constructors' title</SectionTitle>
-          <OddsList rows={r.constructors.filter((t) => t.p_title >= 0.001).slice(0, 8).map((t, i) => ({
-            key: t.id,
-            label: <span className="flex items-center gap-2"><TeamStripe colour={t.colour} />{t.name}</span>,
-            p: t.p_title, best: i === bestT, real: actual?.constructor === t.id,
-          }))} />
-        </section>
-      </div>
+      <section className="max-w-3xl">
+        <SectionTitle>Constructors' title</SectionTitle>
+        <OddsList rows={r.constructors.filter((t) => t.p_title >= 0.001).slice(0, 8).map((t, i) => ({
+          key: t.id,
+          label: <span className="flex items-center gap-2"><TeamStripe colour={t.colour} />{t.name}</span>,
+          p: t.p_title, best: i === bestT, real: actual?.constructor === t.id,
+        }))} />
+      </section>
 
       <section>
         <SectionTitle note="Middle 50% of simulated seasons as the thick bar, 90% as the thin line, the median as a notch.">

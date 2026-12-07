@@ -4,7 +4,7 @@ import { Link } from "react-router";
 
 import { LapStory } from "../components/LapStory";
 import { LineChart, SERIES } from "../components/LineChart";
-import { ErrorState, Loading, Page, PageHeader, ProbBar, Segmented, SectionTitle } from "../components/ui";
+import { ErrorState, Loading, Page, ProbBar, Segmented, SectionTitle } from "../components/ui";
 import type { ModelReport, TaskReport } from "../lib/api";
 import { pct } from "../lib/format";
 import { useModelReport } from "../lib/queries";
@@ -28,15 +28,28 @@ export function ModelPage() {
   const report = useModelReport();
   const [task, setTask] = useState<Task>("race");
   const r = report.data;
+  const race = r?.tasks.race.overall;
+  const grid = r?.tasks.race.baselines.grid?.overall;
 
   return (
     <Page>
-      <PageHeader
-        title="How it works"
-        intro="Gridcast is a neural network that ranks a whole field of drivers at once. Here's what it looks at, how it turns that into odds, and how well that has worked on races it had never seen."
-      />
+      {/* the answer first: how often it's right, against the obvious guess */}
+      <header className="max-w-4xl">
+        <p className="text-lg text-asphalt-300">
+          How it works. Gridcast is a neural network that ranks the whole field at once, then runs every race 20,000 times.
+        </p>
+        <h1 className="display mt-4 text-4xl sm:text-6xl xl:text-7xl">
+          {race ? `Its favourite wins ${Math.round(race.winner_hit * 100)} races in 100` : "How it works"}
+        </h1>
+        {race && r && (
+          <p className="mt-6 max-w-3xl text-xl leading-snug text-asphalt-300 md:text-2xl">
+            {grid ? `Whoever starts on pole wins ${Math.round(grid.winner_hit * 100)} in 100. ` : ""}
+            That's across {race.events} races since {firstEval(r)}, each predicted by a model that had never seen it.
+          </p>
+        )}
+      </header>
 
-      <div className="grid grid-cols-1 gap-16">
+      <div className="mt-16 grid grid-cols-1 gap-20">
         <LapStory />
 
         {report.error && <ErrorState error={report.error} onRetry={() => report.refetch()} />}
@@ -145,7 +158,7 @@ function Scoreboard({ t, task }: { t: TaskReport; task: Task }) {
         </thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.name} className="border-t border-asphalt-750">
+            <tr key={r.name} className="border-t border-asphalt-800">
               <th scope="row" className={`py-3 pr-4 font-medium ${r.ours ? "text-paint" : "text-asphalt-300"}`}>{r.name}</th>
               {cols.map((c) => (
                 <td key={c.key} className={`tnum py-3 pl-4 text-right ${c.get(r.m) === best[c.key] ? "font-semibold text-purple" : ""}`}>
@@ -253,7 +266,7 @@ function Limits() {
       <ul className="space-y-3 text-[0.9375rem] text-asphalt-300">
         <li><span className="font-semibold text-paint">Weather.</span> Rain reshuffles races, and the model has no forecast. The Grid Lab's conditions dial is a what-if, not a weather model.</li>
         <li><span className="font-semibold text-paint">Grid penalties before they're official.</span> Until the race result is in, the qualifying order stands in for the grid.</li>
-        <li><span className="font-semibold text-paint">Upgrades, strategy and team orders.</span> It sees their effect only once they show up in results.</li>
+        <li><span className="font-semibold text-paint">Upgrades, strategy and team orders.</span> It sees an upgrade only once it shows up in lap times, in practice or qualifying, and strategy and team orders only once they show up in results.</li>
         <li><span className="font-semibold text-paint">Rule resets.</span> At the start of 2014, 2017, 2022 and 2026 last year's form counts for much less, and early-season odds are wider.</li>
         <li><span className="font-semibold text-paint">Freak races.</span> A driver given 1% still wins 1 race in 100, and some days it's that one.</li>
       </ul>

@@ -14,13 +14,14 @@ import { motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import ClickSpark, { type ClickSparkHandle } from "../components/bits/ClickSpark";
-import Counter from "../components/bits/Counter";
 import { Factors } from "../components/Factors";
+import { SimField } from "../components/SimField";
 import { GridFrame, GridSlotBody, slotPlacement } from "../components/StartingGrid";
-import { Callout, DriverTag, ErrorState, Loading, Page, PageHeader, ProbBar, Segmented, Select } from "../components/ui";
+import { DriverTag, ErrorState, Loading, Page, ProbBar, Segmented, Select } from "../components/ui";
 import { api, type DriverCard, type RacePrediction } from "../lib/api";
 import { argmax, num, pct } from "../lib/format";
 import { useGridLabOptions } from "../lib/queries";
+import { raceStory } from "../lib/story";
 import { useTheme } from "../lib/theme";
 
 const CHAOS = [
@@ -106,15 +107,21 @@ export function GridLab() {
 
   const res = result.data;
   const circuitInfo = o.circuits.find((c) => c.circuit_id === circuit);
+  const story = res ? raceStory(res) : null;
 
   return (
     <Page>
-      <PageHeader
-        title="Grid Lab"
-        intro="Line the cars up however you like and the race model replays it 20,000 times. Drag a car to a new slot, or focus one and use the arrow keys."
-      />
+      {/* the answer to the grid on screen, rewritten every time a car moves */}
+      <header className="max-w-4xl" aria-live="polite">
+        <p className="text-lg text-asphalt-300">
+          Grid Lab{circuitInfo ? `, ${circuitInfo.race_name}` : ""}. Drag the cars into any order (or focus one and use the
+          arrow keys) and the race model replays it 20,000 times.
+        </p>
+        <h1 className="display mt-4 text-4xl sm:text-6xl xl:text-7xl">{story?.headline || "Line them up"}</h1>
+        {story?.sub && <p className="mt-6 max-w-3xl text-xl leading-snug text-asphalt-300 md:text-2xl">{story.sub}</p>}
+      </header>
 
-      <div className="mb-8 flex flex-wrap items-end gap-4">
+      <div className="mb-8 mt-12 flex flex-wrap items-end gap-4">
         <Select label="Circuit" value={circuit} onChange={setCircuit}>
           {o.circuits.map((c) => (
             <option key={c.circuit_id} value={c.circuit_id}>
@@ -143,12 +150,10 @@ export function GridLab() {
         </div>
       </div>
       {chaos > 1 && (
-        <div className="mb-8 max-w-3xl">
-          <Callout tone="pit">
-            Conditions add randomness on top of the model, the way rain or a safety car mixes up a race, and raise the
-            retirement rate. The model itself wasn't trained on weather, so treat this as a what-if dial.
-          </Callout>
-        </div>
+        <p className="-mt-4 mb-8 max-w-3xl text-asphalt-400">
+          Conditions add randomness on top of the model, the way rain or a safety car mixes up a race, and raise the
+          retirement rate. The model itself wasn't trained on weather, so treat this as a what-if dial.
+        </p>
       )}
 
       <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
@@ -190,7 +195,11 @@ export function GridLab() {
           </div>
           {result.error && <ErrorState error={result.error} />}
           {res ? (
-            <Results res={res} selected={selected} onSelect={(id) => setSelected(selected === id ? null : id)} fetching={result.isFetching} />
+            <>
+              {/* the dots pile up again whenever the result changes */}
+              <SimField key={result.dataUpdatedAt} entries={res.drivers} max={4} tight className="mb-10" />
+              <Results res={res} selected={selected} onSelect={(id) => setSelected(selected === id ? null : id)} fetching={result.isFetching} />
+            </>
           ) : (
             !result.error && <Loading label="Racing" />
           )}
@@ -248,21 +257,9 @@ function Results({ res, selected, onSelect, fetching }: { res: RacePrediction; s
     .sort((a, b) => b.gain - a.gain);
   const up = movers[0];
   const sel = d.find((x) => x.driver_id === selected);
-  const fav = d[bestWin];
-  const favPct = (fav?.p_win ?? 0) * 100;
-  const favDigits = favPct < 9.95 ? 1 : 0;
 
   return (
     <div className={fetching ? "opacity-70 transition-opacity" : "transition-opacity"}>
-      {fav && (
-        <p className="mb-4 text-2xl font-semibold leading-snug">
-          {fav.name} wins{" "}
-          <span className="text-purple">
-            <Counter value={Number(favPct.toFixed(favDigits))} decimals={favDigits} suffix="%" fontSize="inherit" />
-          </span>{" "}
-          of them.
-        </p>
-      )}
       {up && up.gain > 1.5 && (
         <p className="mb-4 text-asphalt-300">
           Biggest climber: <span className="font-semibold text-paint">{up.x.name}</span>, from P{up.x.grid} to an average
@@ -271,7 +268,7 @@ function Results({ res, selected, onSelect, fetching }: { res: RacePrediction; s
       )}
       <ol className="space-y-0">
         {d.map((x, i) => (
-          <motion.li key={x.driver_id} layout transition={{ type: "spring", stiffness: 500, damping: 40 }} className="border-t border-asphalt-750">
+          <motion.li key={x.driver_id} layout transition={{ type: "spring", stiffness: 500, damping: 40 }} className="border-t border-asphalt-800">
             <button
               type="button"
               onClick={() => onSelect(x.driver_id)}
@@ -284,10 +281,7 @@ function Results({ res, selected, onSelect, fetching }: { res: RacePrediction; s
                 <span className={`tnum block text-sm font-semibold ${i === bestWin ? "text-purple" : ""}`}>{pct(x.p_win)}</span>
                 <ProbBar value={x.p_win} best={i === bestWin} className="mt-1" />
               </span>
-              <span>
-                <span className={`tnum block text-sm ${i === bestPod ? "text-purple" : "text-asphalt-300"}`}>{pct(x.p_podium)}</span>
-                <ProbBar value={x.p_podium} best={i === bestPod} className="mt-1" />
-              </span>
+              <span className={`tnum text-sm ${i === bestPod ? "font-semibold text-purple" : "text-asphalt-300"}`}>{pct(x.p_podium)}</span>
               <span className="tnum text-right text-sm text-asphalt-300">{num(x.exp_pos)}</span>
             </button>
             {selected === x.driver_id && sel?.factors && (

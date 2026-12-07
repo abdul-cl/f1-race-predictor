@@ -1,15 +1,14 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 
-import Counter from "../components/bits/Counter";
-import { ScrollVelocity } from "../components/bits/ScrollVelocity";
-import VariableProximity from "../components/bits/VariableProximity";
+import { SimField } from "../components/SimField";
 import { StartingGrid, type Slot } from "../components/StartingGrid";
 import { ErrorState, Headshot, Loading, Page, SectionTitle, TeamStripe } from "../components/ui";
 import type { Overview, RacePrediction, Season } from "../lib/api";
 import { argmax, longDate, pct, points, sessionTime, shortRaceName } from "../lib/format";
 import { gsap, reducedMotion, useGSAP } from "../lib/motion";
 import { useChampionship, useOverview, useRace, useSeason } from "../lib/queries";
+import { raceStory } from "../lib/story";
 
 // below the fold, so it loads after the rest of the page
 const MiniRace = lazy(() => import("../components/race/MiniRace").then((m) => ({ default: m.MiniRace })));
@@ -28,7 +27,6 @@ export function Home() {
   return (
     <>
       {next ? <Hero o={o} race={race.data} /> : <SeasonOver o={o} season={season.data} />}
-      {race.data && <Ticker race={race.data} />}
       <Page className="space-y-20 pt-16 md:pt-20">
         {/* once the season is over, the top of the page is the champion's */}
         {o.clinch && next && <Champion o={o} />}
@@ -57,10 +55,10 @@ export function Home() {
   );
 }
 
+/** Race week: the answer, the 20,000 races it comes from, and the grid they start from. */
 function Hero({ o, race }: { o: Overview; race?: RacePrediction }) {
   const next = o.next!;
   const drivers = race?.drivers ?? [];
-  const fav = drivers[0];
   const post = race?.mode === "post_quali";
   const ordered = [...drivers].sort((a, b) =>
     post ? (a.grid ?? 99) - (b.grid ?? 99) : (a.exp_grid ?? a.exp_pos) - (b.exp_grid ?? b.exp_pos),
@@ -69,68 +67,28 @@ function Hero({ o, race }: { o: Overview; race?: RacePrediction }) {
   const slots: Slot[] = ordered.map((d, i) => ({ driver: d, valueLabel: pct(d.p_win), best: i === bestWin }));
   const isFinale = next.round === next.n_rounds;
   const sessions = next.sessions;
-  const heroRef = useRef<HTMLElement>(null);
-  const gridRef = useRef<HTMLDivElement>(null);
-  const lampsRef = useRef<HTMLSpanElement>(null);
-
-  // Lights out: five red lights come on one by one, go out, and the field launches onto the grid.
-  // Played once per visit; skipped entirely with "reduce motion".
-  useGSAP(
-    () => {
-      if (!slots.length || !gridRef.current || reducedMotion() || sessionStorage.getItem("gc-lights")) return;
-      sessionStorage.setItem("gc-lights", "1");
-      const items = gridRef.current.querySelectorAll('[role="listitem"]');
-      const lamps = lampsRef.current?.querySelectorAll("[data-lamp]") ?? [];
-      const tl = gsap.timeline({ delay: 0.2 });
-      tl.set(items, { autoAlpha: 0, y: 18 });
-      lamps.forEach((lamp, i) =>
-        tl.to(lamp, { backgroundColor: "#ff2a1f", boxShadow: "0 0 12px 2px rgba(255,42,31,0.6)", duration: 0.05 }, 0.1 + i * 0.26),
-      );
-      tl.to(lamps, { backgroundColor: "#3a1513", boxShadow: "0 0 0 0 rgba(0,0,0,0)", duration: 0.05 }, "+=0.5");
-      tl.to(items, { autoAlpha: 1, y: 0, duration: 0.55, ease: "power4.out", stagger: 0.03 }, "<");
-    },
-    { dependencies: [slots.length], scope: heroRef },
-  );
+  const story = race ? raceStory(race) : null;
 
   return (
-    <section ref={heroRef} className="border-b border-asphalt-750">
+    <section className="border-b border-asphalt-750">
       <div className="wrap grid gap-12 pb-16 pt-12 md:pt-16 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
         <div className="flex flex-col">
-          <p className="text-asphalt-300">
-            Round {next.round} of {next.n_rounds}
-            {isFinale ? ", the season finale" : ""}
+          <p className="text-lg text-asphalt-300">
+            Round {next.round} of {next.n_rounds}{isFinale ? ", the season finale" : ""}: the {next.race_name},{" "}
+            {longDate(sessions.race_start ?? next.date)}.
           </p>
-          <h1 className="display mt-3 text-5xl sm:text-6xl xl:text-7xl">
-            <VariableProximity
-              label={next.race_name}
-              containerRef={heroRef}
-              radius={130}
-              falloff="gaussian"
-              fromFontVariationSettings="'wdth' 112, 'wght' 760"
-              toFontVariationSettings="'wdth' 125, 'wght' 900"
-            />
-          </h1>
-          <p className="mt-4 text-lg text-asphalt-300">
-            {next.circuit_name}, {next.locality}. Race on {longDate(sessions.race_start ?? next.date)}.
-          </p>
-
-          {fav ? (
-            <p className="mt-10 max-w-xl text-2xl font-semibold leading-snug md:text-[1.75rem]">
-              {fav.name} is the favourite:{" "}
-              <span className="text-purple">
-                <Counter value={Math.round(fav.p_win * 100)} suffix="%" fontSize="inherit" />
-              </span>{" "}
-              to win and <Counter value={Math.round(fav.p_podium * 100)} suffix="%" fontSize="inherit" /> to finish on the
-              podium.
-            </p>
+          <h1 className="display mt-4 text-4xl sm:text-6xl xl:text-7xl">{story?.headline ?? next.race_name}</h1>
+          {story?.sub ? (
+            <p className="mt-6 max-w-xl text-xl leading-snug text-asphalt-300 md:text-2xl">{story.sub}</p>
           ) : (
-            <div className="mt-10 h-16 max-w-xl rounded bg-asphalt-850" />
+            <div className="mt-6 h-8 max-w-md rounded bg-asphalt-850" />
           )}
-          <p className="mt-4 max-w-xl text-asphalt-300">
+          {race && <SimField key={`${race.season}-${race.round}`} entries={race.drivers} max={4} tight className="mt-10" />}
+          <p className="mt-6 max-w-xl text-asphalt-400">
             {post
-              ? "Qualifying is done, so this uses the real starting grid."
-              : "Qualifying hasn't happened yet, so this is the grid the model expects."}{" "}
-            Every number updates as each session finishes.
+              ? "Qualifying is done, so every race starts from the real grid."
+              : "Qualifying hasn't happened yet, so every race starts from the grid the model expects."}{" "}
+            The numbers update as each session finishes.
           </p>
 
           <div className="mt-8 flex flex-wrap gap-3">
@@ -153,16 +111,9 @@ function Hero({ o, race }: { o: Overview; race?: RacePrediction }) {
           </dl>
         </div>
 
-        <div ref={gridRef}>
+        <div>
           <div className="mb-4 flex items-center justify-between text-base text-asphalt-400">
-            <span className="flex items-center gap-3">
-              {post ? "Starting grid" : "Expected grid"}
-              <span ref={lampsRef} aria-hidden="true" className="flex gap-1">
-                {[0, 1, 2, 3, 4].map((i) => (
-                  <span key={i} data-lamp className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: "#3a1513" }} />
-                ))}
-              </span>
-            </span>
+            <span>{post ? "Starting grid" : "Expected grid"}</span>
             <span>Chance to win</span>
           </div>
           {slots.length ? (
@@ -180,7 +131,6 @@ function Hero({ o, race }: { o: Overview; race?: RacePrediction }) {
  *  the final standings parked on the grid (the champion on pole). */
 function SeasonOver({ o, season }: { o: Overview; season?: Season }) {
   const champ = useChampionship(o.season);
-  const heroRef = useRef<HTMLElement>(null);
   const standings = champ.data?.standings.drivers ?? [];
   const [leader, second] = standings;
   const team = champ.data?.standings.constructors[0];
@@ -224,22 +174,13 @@ function SeasonOver({ o, season }: { o: Overview; season?: Season }) {
   const TOP = 10; // the rest are a click away on the championship page
 
   return (
-    <section ref={heroRef} className="border-b border-asphalt-750">
+    <section className="border-b border-asphalt-750">
       <div className="wrap grid gap-12 pb-16 pt-12 md:pt-16 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
         <div>
           <p className="text-asphalt-300">{rounds ? `All ${rounds} rounds of ${o.season} are done` : `The ${o.season} season is over`}</p>
           {champion ? (
             <>
-              <h1 className="display mt-3 text-5xl sm:text-6xl xl:text-7xl">
-                <VariableProximity
-                  label={champion.name}
-                  containerRef={heroRef}
-                  radius={130}
-                  falloff="gaussian"
-                  fromFontVariationSettings="'wdth' 112, 'wght' 760"
-                  toFontVariationSettings="'wdth' 125, 'wght' 900"
-                />
-              </h1>
+              <h1 className="display mt-3 text-5xl sm:text-6xl xl:text-7xl">{champion.name}</h1>
               <p className="mt-4 flex items-center gap-3 text-lg text-asphalt-300">
                 <TeamStripe colour={champion.team.colour} className="h-5" />
                 {o.season} world champion with {champion.team.name}
@@ -313,26 +254,6 @@ function SeasonOver({ o, season }: { o: Overview; season?: Season }) {
   );
 }
 
-/** The next race's odds on a trackside-board band that speeds up as you scroll. */
-function Ticker({ race }: { race: RacePrediction }) {
-  const line = (
-    <span className="inline-flex items-center">
-      {race.drivers.slice(0, 12).map((d) => (
-        <span key={d.driver_id} className="mx-7 inline-flex items-center gap-3">
-          <span aria-hidden="true" className="inline-block h-[0.8em] w-[0.22em] -skew-x-12 rounded-[1px]" style={{ background: d.team.colour }} />
-          <span>{d.code}</span>
-          <span className="text-asphalt-400">{pct(d.p_win)}</span>
-        </span>
-      ))}
-    </span>
-  );
-  return (
-    <div className="overflow-hidden border-b border-asphalt-750 bg-asphalt-950/40 py-4" aria-label={`Chance to win the ${race.race_name}`}>
-      <ScrollVelocity texts={[line]} velocity={28} numCopies={3} fadeEdges skewWithVelocity={6} className="display text-2xl md:text-3xl" />
-    </div>
-  );
-}
-
 const LABEL: Record<string, string> = {
   fp1: "Practice 1", fp2: "Practice 2", fp3: "Practice 3", sprint_quali: "Sprint qualifying",
   sprint: "Sprint", quali: "Qualifying", race_start: "Race",
@@ -366,39 +287,35 @@ function Champion({ o }: { o: Overview }) {
   );
 }
 
+/** The last race told the same way as the next one: what happened, against the 20,000 races the model ran. */
 function LastRace({ o }: { o: Overview }) {
   const l = o.last!;
-  const call = l.model_call;
-  const pick = call ? l.podium.find((d) => d.driver_id === call.pick) : undefined;
+  const race = useRace(l.season, l.round);
+  const r = race.data?.mode === "completed" ? race.data : undefined;
+  const story = r ? raceStory(r) : null;
+  const winner = r?.drivers.find((d) => d.actual_pos === 1)?.driver_id;
   return (
     <section>
-      <SectionTitle note={`Round ${l.round}, ${longDate(l.date)}`}>Last time out: {l.race_name}</SectionTitle>
-      <div className="grid gap-6 md:grid-cols-[1.3fr_1fr]">
-        <ol className="space-y-2">
-          {l.podium.map((d, i) => (
-            <li key={d.driver_id} className="panel flex items-center gap-4 px-4 py-3">
-              <span className="display w-7 text-3xl text-asphalt-400">{i + 1}</span>
-              <Headshot driver={d} size={40} />
-              <span className="min-w-0">
-                <span className="block font-semibold">{d.name}</span>
-                <span className="block text-sm text-asphalt-400">{d.team.name}</span>
-              </span>
-            </li>
-          ))}
-        </ol>
-        {call && (
-          <div className="panel flex flex-col justify-center gap-1 p-5" style={{ borderLeft: `3px solid var(--color-${call.correct ? "purple" : "pit"})` }}>
-            <p className="font-semibold">{call.correct ? "Called it." : "Missed this one."}</p>
-            <p className="text-asphalt-300">
-              Before the race the model's favourite was {pick?.name ?? call.pick.replace(/_/g, " ")} at {pct(call.p_win)}.
-              {!call.correct && call.winner_p_win != null && ` It gave the winner ${pct(call.winner_p_win)}.`}
-            </p>
-            <Link to={`/race/${l.season}/${l.round}`} className="mt-2 text-sm text-asphalt-300 underline underline-offset-2 hover:text-paint">
-              Prediction against the result
-            </Link>
-          </div>
-        )}
-      </div>
+      <p className="text-lg text-asphalt-300">
+        Last time out: the {l.race_name}, round {l.round}. {longDate(l.date)}.
+      </p>
+      <h2 className="display mt-4 text-4xl md:text-5xl xl:text-6xl">{story?.headline ?? `${l.podium[0]?.family_name ?? ""} won`}</h2>
+      {story?.sub && <p className="mt-5 max-w-3xl text-xl leading-snug text-asphalt-300 md:text-2xl">{story.sub}</p>}
+      {r && <SimField key={`${r.season}-${r.round}`} entries={r.drivers} winner={winner} className="mt-10" />}
+
+      <ol className="mt-12 grid gap-x-10 gap-y-4 sm:grid-cols-3" aria-label="Podium">
+        {l.podium.map((d, i) => (
+          <li key={d.driver_id} className="flex items-center gap-4 border-t border-asphalt-750 pt-4">
+            <span className="display w-8 text-4xl text-asphalt-400">{i + 1}</span>
+            <Headshot driver={d} size={44} />
+            <span className="min-w-0">
+              <span className="block font-semibold">{d.name}</span>
+              <span className="block text-sm text-asphalt-400">{d.team.name}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+      <Link to={`/race/${l.season}/${l.round}`} className="btn btn-ghost mt-10">See the whole race</Link>
     </section>
   );
 }

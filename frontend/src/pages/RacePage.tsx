@@ -4,10 +4,12 @@ import { Link, useNavigate, useParams } from "react-router";
 import { Factors } from "../components/Factors";
 import { Heatmap } from "../components/Heatmap";
 import { RacePicker } from "../components/RacePicker";
-import { Callout, DriverTag, ErrorState, Loading, Page, PageHeader, ProbBar, SectionTitle } from "../components/ui";
+import { SimField } from "../components/SimField";
+import { DriverTag, ErrorState, Loading, Page, ProbBar, SectionTitle } from "../components/ui";
 import type { RaceDriver, RacePrediction } from "../lib/api";
 import { argmax, longDate, num, pct } from "../lib/format";
 import { useOverview, useRace } from "../lib/queries";
+import { raceStory } from "../lib/story";
 
 export function RacePage() {
   const params = useParams();
@@ -22,22 +24,43 @@ export function RacePage() {
     return <Page>{overview.error ? <ErrorState error={overview.error} /> : <Loading />}</Page>;
   }
   const r = race.data;
+  const story = r ? raceStory(r) : null;
+  const winner = r?.mode === "completed" ? r.drivers.find((d) => d.actual_pos === 1)?.driver_id : undefined;
   return (
     <Page>
-      <PageHeader
-        title={r ? r.race_name : "Race prediction"}
-        intro={r ? <>{r.circuit_name}, {r.locality}. {longDate(r.sessions?.race_start ?? r.date)}.</> : null}
-        aside={<RacePicker season={season} round={round} onChange={(s, rd) => navigate(`/race/${s}/${rd}`)} />}
-      />
+      {/* the answer first, then the 20,000 races it comes from, then the whole field */}
+      <header className="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between">
+        <div className="max-w-4xl">
+          <p className="text-lg text-asphalt-300">
+            {r ? <>{r.race_name}, {r.circuit_name}. {longDate(r.sessions?.race_start ?? r.date)}.</> : "Race prediction"}
+          </p>
+          <h1 className="display mt-4 text-4xl sm:text-6xl xl:text-7xl">{story?.headline ?? " "}</h1>
+          {story?.sub && <p className="mt-6 max-w-3xl text-xl leading-snug text-asphalt-300 md:text-2xl">{story.sub}</p>}
+          {r && (
+            <p className="mt-4 max-w-3xl text-asphalt-400">
+              {r.mode === "completed" && r.model.note ? `${r.model.note}.` : (MODE_LINE[r.mode] ?? "")}
+            </p>
+          )}
+        </div>
+        {/* phones: the picker sits above the story, so the story runs straight into the dots */}
+        <div className="order-first shrink-0 lg:order-last">
+          <RacePicker season={season} round={round} onChange={(s, rd) => navigate(`/race/${s}/${rd}`)} />
+        </div>
+      </header>
       {race.error && <ErrorState error={race.error} onRetry={() => race.refetch()} />}
       {!r && !race.error && <Loading label="Simulating the race 20,000 times" />}
       {r && (
         <div className={race.isFetching && race.isPlaceholderData ? "opacity-60 transition-opacity" : "transition-opacity"}>
-          <ModeNote r={r} />
-          <RaceTable r={r} />
+          <SimField key={`${r.season}-${r.round}`} entries={r.drivers} winner={winner} className="mt-14" />
+          <section className="mt-20">
+            <SectionTitle note={r.mode === "completed" ? "The odds before the race, next to what happened." : undefined}>
+              The whole field
+            </SectionTitle>
+            <RaceTable r={r} />
+          </section>
           {/* finished races keep the headline odds only, not every finishing position */}
           {r.drivers.some((d) => d.dist?.length) && (
-            <div className="mt-16">
+            <section className="mt-20">
               <SectionTitle note="Each row adds up to 100%: every place the driver could finish, plus not finishing at all.">
                 Where everyone could finish
               </SectionTitle>
@@ -47,30 +70,24 @@ export function RacePage() {
                   .filter((d) => d.dist)
                   .map((d) => ({ driver: d, dist: d.dist!.map((p) => p), dnf: d.p_dnf, actual: d.actual_pos }))}
               />
-            </div>
+            </section>
           )}
-          {r.mode === "completed" && <CompletedNote r={r} />}
+          {r.mode === "completed" && (
+            <p className="mt-12 text-asphalt-400">
+              <Link className="underline underline-offset-4 hover:text-paint" to="/how-it-works">See how often the model gets it right</Link>
+            </p>
+          )}
         </div>
       )}
     </Page>
   );
 }
 
-function ModeNote({ r }: { r: RacePrediction }) {
-  const text: Record<string, string> = {
-    pre_quali: "Qualifying hasn't happened yet, so these odds use everything known so far: form, how fast each car has been over a lap and over a race, and any practice. The likely grid comes from the qualifying prediction.",
-    post_quali: "Uses the real qualifying order as the starting grid. Grid penalties announced later aren't included until the race result is in.",
-    completed: "This race is over. These are the probabilities the model gave before the race, next to what actually happened.",
-  };
-  return (
-    <div className="mb-8 max-w-3xl">
-      <Callout tone={r.mode === "completed" ? "purple" : "pit"}>
-        {text[r.mode] ?? ""}
-        {r.mode === "completed" && r.model.note && <> {r.model.note}.</>}
-      </Callout>
-    </div>
-  );
-}
+const MODE_LINE: Record<string, string> = {
+  pre_quali: "Qualifying hasn't happened yet, so the model uses everything known so far: form, how fast each car has been over a lap and over a race, and any practice. The grid is the one it expects.",
+  post_quali: "Qualifying is done, so the model starts every race from the real grid. Penalties announced later count once the result is in.",
+  completed: "These are the odds the model published before the race.",
+};
 
 function RaceTable({ r }: { r: RacePrediction }) {
   const [open, setOpen] = useState<string | null>(null);
@@ -112,8 +129,8 @@ function RaceTable({ r }: { r: RacePrediction }) {
                   className={`group ${expandable ? "cursor-pointer" : ""}`}
                   onClick={() => expandable && setOpen(isOpen ? null : x.driver_id)}
                 >
-                  <td className="tnum border-t border-asphalt-750 py-3 text-asphalt-400">{i + 1}</td>
-                  <td className="border-t border-asphalt-750 py-3 pr-3">
+                  <td className="tnum border-t border-asphalt-800 py-3 text-lg font-bold text-asphalt-300">{i + 1}</td>
+                  <td className="border-t border-asphalt-800 py-3 pr-3">
                     <span className="flex items-center gap-2">
                       <DriverTag driver={x} />
                       {expandable && (
@@ -134,15 +151,15 @@ function RaceTable({ r }: { r: RacePrediction }) {
                       )}
                     </span>
                   </td>
-                  <td className="tnum border-t border-asphalt-750 py-3 text-right">{gridCell(x, r)}</td>
-                  <ProbCell v={x.p_win} best={i === best.win} />
+                  <td className="tnum border-t border-asphalt-800 py-3 text-right">{gridCell(x, r)}</td>
+                  <ProbCell v={x.p_win} best={i === best.win} bar />
                   <ProbCell v={x.p_podium} best={i === best.podium} />
                   <ProbCell v={x.p_points} best={i === best.points} className="hidden md:table-cell" />
-                  <td className={`tnum hidden border-t border-asphalt-750 py-3 pl-4 text-right sm:table-cell ${i === best.dnf ? "text-kerb" : "text-asphalt-300"}`}>
+                  <td className={`tnum hidden border-t border-asphalt-800 py-3 pl-4 text-right sm:table-cell ${i === best.dnf ? "text-kerb" : "text-asphalt-300"}`}>
                     {pct(x.p_dnf)}
                   </td>
-                  <td className="tnum border-t border-asphalt-750 py-3 pl-4 text-right">{num(x.exp_pos)}</td>
-                  {done && <td className="border-t border-asphalt-750 py-3 pl-4 text-right"><ResultCell d={x} /></td>}
+                  <td className="tnum border-t border-asphalt-800 py-3 pl-4 text-right">{num(x.exp_pos)}</td>
+                  {done && <td className="border-t border-asphalt-800 py-3 pl-4 text-right"><ResultCell d={x} /></td>}
                 </tr>
                 {isOpen && x.factors && (
                   <tr>
@@ -173,11 +190,12 @@ function gridCell(x: RaceDriver, r: RacePrediction) {
   return x.grid ?? "–";
 }
 
-function ProbCell({ v, best, className = "" }: { v: number; best: boolean; className?: string }) {
+/** A chance, in purple when it's the best in its column (a "purple sector"); only the win column gets a bar. */
+function ProbCell({ v, best, bar = false, className = "" }: { v: number; best: boolean; bar?: boolean; className?: string }) {
   return (
-    <td className={`border-t border-asphalt-750 py-3 pl-4 ${className}`}>
+    <td className={`border-t border-asphalt-800 py-3 pl-4 ${className}`}>
       <span className={`tnum block text-[0.9375rem] font-semibold ${best ? "text-purple" : ""}`}>{pct(v)}</span>
-      <ProbBar value={v} best={best} className="mt-1.5 max-w-[7rem]" />
+      {bar && <ProbBar value={v} best={best} className="mt-1.5 max-w-[7rem]" />}
     </td>
   );
 }
@@ -191,19 +209,5 @@ function ResultCell({ d }: { d: RaceDriver }) {
       P{d.actual_pos}
       {tone && <span className={`ml-1.5 text-xs ${tone}`}>{delta > 0 ? "better" : "worse"}</span>}
     </span>
-  );
-}
-
-function CompletedNote({ r }: { r: RacePrediction }) {
-  const winner = r.drivers.find((d) => d.actual_pos === 1);
-  const fav = r.drivers[0];
-  if (!winner) return null;
-  return (
-    <p className="mt-10 max-w-2xl text-asphalt-300">
-      {winner.driver_id === fav.driver_id
-        ? `The favourite, ${fav.name}, won at ${pct(fav.p_win)}.`
-        : `${winner.name} won after the model gave them ${pct(winner.p_win)}; it had ${fav.name} as favourite at ${pct(fav.p_win)}.`}{" "}
-      <Link className="underline underline-offset-2 hover:text-paint" to="/how-it-works">See how often the model gets it right.</Link>
-    </p>
   );
 }
