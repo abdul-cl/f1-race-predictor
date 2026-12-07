@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 
 import { ScrollTrigger, scrollToTop, startLenis } from "../lib/motion";
@@ -20,6 +20,8 @@ const LINKS = [
 export function Layout() {
   const [open, setOpen] = useState(false);
   const location = useLocation();
+  const streak = useRef<HTMLDivElement>(null);
+  const firstPage = useRef(true);
   useEffect(() => {
     startLenis();
   }, []);
@@ -28,11 +30,23 @@ export function Layout() {
     scrollToTop();
     // new page, new layout: let scroll-driven animations re-measure once it has rendered
     const id = window.setTimeout(() => ScrollTrigger.refresh(), 300);
+    // A streak of light crosses the screen and the new page comes up behind it (not on the first page).
+    // CSS animations, so they stay smooth while the new page is still busy rendering.
+    if (firstPage.current) firstPage.current = false;
+    else {
+      for (const [el, cls] of [[streak.current, "run"], [document.getElementById("main"), "page-in"]] as const) {
+        if (!el) continue;
+        el.classList.remove(cls);
+        void el.offsetWidth; // restart the animation
+        el.classList.add(cls);
+      }
+    }
     return () => window.clearTimeout(id);
   }, [location.pathname]);
 
   return (
     <div className="flex min-h-dvh flex-col">
+      <div ref={streak} aria-hidden="true" className="streak pointer-events-none fixed inset-y-0 left-0 z-[60] w-[42vw]" />
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 btn btn-primary">
         Skip to content
       </a>
@@ -102,7 +116,7 @@ export function Layout() {
         )}
       </header>
 
-      <main id="main" className="flex-1">
+      <main id="main" className="flex-1 overflow-x-clip">
         <Outlet />
       </main>
 

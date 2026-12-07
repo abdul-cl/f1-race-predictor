@@ -7397,8 +7397,8 @@ season,round,driver_id,constructor_id,number,grid,position_order,position_text,c
 2026,23,max_verstappen,red_bull,3,4,1,1,True,25.0,58,Finished,5256635.0,1.0,87335.00000000001
 2026,23,piastri,mclaren,81,5,2,2,True,18.0,58,Finished,5258307.0,6.0,88070.0
 2026,23,antonelli,mercedes,12,2,3,3,True,15.0,58,Finished,5258950.0,8.0,88226.0
-2026,23,norris,mclaren,1,7,4,4,True,12.0,58,Finished,5265425.0,4.0,87949.0
-2026,23,russell,mercedes,63,3,5,5,True,10.0,58,Finished,5266168.0,3.0,87850.0
+2026,23,russell,mercedes,63,3,4,4,True,12.0,58,Finished,5266168.0,3.0,87850.0
+2026,23,norris,mclaren,1,7,5,5,True,10.0,58,Finished,5270425.0,4.0,87949.0
 2026,23,hamilton,ferrari,44,6,6,6,True,8.0,58,Finished,5272437.0,2.0,87508.0
 2026,23,leclerc,ferrari,16,8,7,7,True,6.0,58,Finished,5273685.0,5.0,87970.0
 2026,23,hadjar,red_bull,6,1,8,8,True,4.0,58,Finished,5280407.0,7.0,88109.00000000001
