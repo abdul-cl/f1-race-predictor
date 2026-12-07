@@ -73,11 +73,14 @@ export function DriverTag({
   showName = true,
   showTeam = false,
   photo = false,
+  short = false,
 }: {
   driver: DriverCard;
   showName?: boolean;
   showTeam?: boolean;
   photo?: boolean;
+  /** just the family name, where a phone has no room for the whole name */
+  short?: boolean;
 }) {
   return (
     <span className="flex min-w-0 items-center gap-2.5">
@@ -85,7 +88,7 @@ export function DriverTag({
       <span className="min-w-0">
         <span className="flex items-baseline gap-2">
           <span className="font-bold tracking-wide">{driver.code}</span>
-          {showName && <span className="truncate text-asphalt-300">{driver.name}</span>}
+          {showName && <span className="truncate text-asphalt-300">{short ? driver.family_name : driver.name}</span>}
         </span>
         {showTeam && <span className="block truncate text-sm text-asphalt-400">{driver.team.name}</span>}
       </span>
@@ -96,6 +99,29 @@ export function DriverTag({
 // ----------------------------------------------------------------- bars
 
 /** A thin probability bar. The best value in a column is painted purple. */
+/** On a phone, the numbers a table row has no room for, shown when the row is opened. */
+export function RowStats({ items }: { items: Array<{ label: string; value: ReactNode; best?: boolean }> }) {
+  return (
+    <dl className="grid grid-cols-2 gap-x-6 gap-y-3 min-[400px]:grid-cols-4">
+      {items.map((s) => (
+        <div key={s.label}>
+          <dt className="text-xs text-asphalt-400">{s.label}</dt>
+          <dd className={`tnum mt-0.5 font-semibold ${s.best ? "text-purple" : ""}`}>{s.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** The chevron on a row that opens. */
+export function Chevron({ open }: { open: boolean }) {
+  return (
+    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" className={`transition-transform ${open ? "rotate-180" : ""}`}>
+      <path d="M2 4l4 4 4-4" stroke="currentColor" strokeWidth="1.8" fill="none" />
+    </svg>
+  );
+}
+
 export function ProbBar({ value, best = false, max = 1, className = "" }: { value: number; best?: boolean; max?: number; className?: string }) {
   const w = Math.max(0, Math.min(1, value / max)) * 100;
   return (

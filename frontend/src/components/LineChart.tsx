@@ -342,8 +342,12 @@ export function LineChart({
               width={innerW}
               height={innerH}
               fill="transparent"
+              // a finger taps or slides sideways along the chart to read it (and up and down still scrolls the
+              // page); the reading stays put when the finger lifts, where a mouse's goes when it leaves
+              style={{ touchAction: "pan-y" }}
+              onPointerDown={onMove}
               onPointerMove={onMove}
-              onPointerLeave={() => setHoverX(null)}
+              onPointerLeave={(e) => e.pointerType === "mouse" && setHoverX(null)}
             />
           </g>
         </svg>

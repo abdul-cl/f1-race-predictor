@@ -1,15 +1,18 @@
 import { useMemo, useRef, useState } from "react";
 
-import { gsap, useGSAP } from "../lib/motion";
+import { gsap, ScrollTrigger, useGSAP } from "../lib/motion";
 import { buildGeometry, pointAt } from "./race/geometry";
 import { CarShape } from "./race/CarShape";
 import { useTracks } from "./race/useTracks";
 import { SectionTitle } from "./ui";
 
 const CIRCUIT = "silverstone";
-/** Wide screens without reduced motion get the lap; everyone else gets the still version. */
+/** Wide screens hold the whole section still while the car laps; phones keep the circuit stuck to the
+ * top of the screen and drive it as you read; with reduced motion it's the finished lap, all at once. */
 const LAP = "(min-width: 1024px) and (prefers-reduced-motion: no-preference)";
-const STILL = "(max-width: 1023px), (prefers-reduced-motion: reduce)";
+const PHONE = "(max-width: 1023px) and (prefers-reduced-motion: no-preference)";
+const STILL = "(prefers-reduced-motion: reduce)";
+const READING_LINE = 0.72; // how far down a phone screen the eye is when reading a step
 const STEPS = [
   {
     title: "Every driver, described",
@@ -30,15 +33,17 @@ const STEPS = [
 ];
 
 /**
- * How a prediction is made, told over one lap: on wide screens the section holds still while a car
- * drives Silverstone as you scroll, and each quarter of the lap lights up the next step.
+ * How a prediction is made, told over one lap: a car drives Silverstone as you scroll, and each quarter
+ * of the lap lights up the next step. On wide screens the section holds still while it laps; on a
+ * phone, where the four steps don't fit on one screen, the circuit sticks to the top and the steps
+ * scroll up under it, the car driving each one's quarter as it's read.
  */
 export function LapStory() {
   const tracks = useTracks();
   const sectionRef = useRef<HTMLElement>(null);
   const carRef = useRef<SVGGElement>(null);
   const trailRef = useRef<SVGPathElement>(null);
-  const [active, setActive] = useState(() => (typeof window !== "undefined" && window.matchMedia?.(LAP).matches ? 0 : -1));
+  const [active, setActive] = useState(() => (typeof window !== "undefined" && window.matchMedia?.(STILL).matches ? -1 : 0));
   const track = tracks.data?.[CIRCUIT];
   const geo = useMemo(() => (track ? buildGeometry(track) : null), [track]);
   const marks = geo ? [0.02, 0.27, 0.52, 0.77].map((f) => pointAt(geo, f * geo.length)) : [];
@@ -71,6 +76,39 @@ export function LapStory() {
           scrollTrigger: { trigger: sectionRef.current, start: "top top+=80", end: "+=2200", scrub: 0.7, pin: true, invalidateOnRefresh: true },
         });
       });
+      mm.add(PHONE, () => {
+        // how far round the lap the reading has got: each step is a quarter, and where the reading line
+        // sits within the step the eye is on says how far through that quarter
+        const steps = gsap.utils.toArray<HTMLElement>("[data-step]", sectionRef.current);
+        let target = 0;
+        let shown = -1;
+        const read = () => {
+          const line = window.innerHeight * READING_LINE;
+          let p = 0;
+          steps.forEach((li, i) => {
+            const r = li.getBoundingClientRect();
+            if (r.top <= line) p = (i + Math.min(1, (line - r.top) / Math.max(1, r.height))) / 4;
+          });
+          target = Math.min(0.995, p);
+        };
+        // the car eases after the reading rather than jumping with every flick of the thumb
+        const drive = () => {
+          const next = shown < 0 ? target : shown + (target - shown) * 0.16;
+          if (Math.abs(next - shown) < 0.0004) return;
+          shown = next;
+          place(shown);
+          gsap.set(trail, { drawSVG: `0% ${(shown * 100).toFixed(2)}%` });
+          setActive(Math.min(3, Math.floor(shown * 4)));
+        };
+        const st = ScrollTrigger.create({ trigger: sectionRef.current, start: "top bottom", end: "bottom top", onUpdate: read, onRefresh: read });
+        read();
+        drive();
+        gsap.ticker.add(drive);
+        return () => {
+          gsap.ticker.remove(drive);
+          st.kill();
+        };
+      });
       mm.add(STILL, () => {
         place(0.995);
         gsap.set(trail, { drawSVG: "0% 100%" });
@@ -82,8 +120,11 @@ export function LapStory() {
   );
 
   return (
-    <section ref={sectionRef} className="grid grid-cols-1 items-center gap-10 py-4 lg:min-h-[calc(100vh-112px)] lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-14">
-      <figure className="panel p-4 md:p-6">
+    // phones: a plain column, so the circuit can stick to the top for the whole section (in a grid it could
+    // only stick within its own row); wide screens: side by side, and the whole section is pinned instead
+    <section ref={sectionRef} className="flex flex-col gap-8 py-4 lg:grid lg:min-h-[calc(100vh-112px)] lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-center lg:gap-14">
+      <div className="sticky top-16 z-10 bg-asphalt-900 pb-3 pt-2 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-8 after:bg-gradient-to-b after:from-asphalt-900 after:to-transparent motion-reduce:static motion-reduce:after:hidden lg:static lg:bg-transparent lg:p-0 lg:after:hidden">
+      <figure className="panel p-3 md:p-6">
         {track && geo ? (
           <svg viewBox={`0 0 ${track.width} ${track.height}`} className="block h-auto w-full" role="img"
             aria-label={`${track.name}, with a car driving one lap`}>
@@ -103,8 +144,9 @@ export function LapStory() {
         ) : (
           <div className="aspect-[16/10] animate-pulse rounded-lg bg-asphalt-800" />
         )}
-        <figcaption className="mt-3 text-sm text-asphalt-400">One lap of Silverstone, traced from a real race lap.</figcaption>
+        <figcaption className="mt-2 text-xs text-asphalt-400 md:mt-3 md:text-sm">One lap of Silverstone, traced from a real race lap.</figcaption>
       </figure>
+      </div>
       <div>
         <SectionTitle>How a prediction is made</SectionTitle>
         <ol className="space-y-5">
@@ -114,7 +156,7 @@ export function LapStory() {
           // under the scroll makes the pin jump); the step the car has reached is the bright one
           const look = open ? "opacity-100" : i < active ? "opacity-45" : "translate-x-1 opacity-25";
           return (
-            <li key={s.title} className={`grid grid-cols-[2.5rem_1fr] gap-3 transition-[opacity,transform] duration-500 ease-flag ${look}`}>
+            <li key={s.title} data-step className={`grid grid-cols-[2.5rem_1fr] gap-3 transition-[opacity,transform] duration-500 ease-flag ${look}`}>
               <span className={`display text-3xl ${lit(i) ? "text-purple" : "text-asphalt-500"}`}>{i + 1}</span>
               <div>
                 <h3 className="text-xl font-bold" style={{ fontStretch: "112%" }}>{s.title}</h3>

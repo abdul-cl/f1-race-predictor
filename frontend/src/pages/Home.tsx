@@ -1,4 +1,4 @@
-import { lazy, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, type ReactNode, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 
 import { Headline } from "../components/Headline";
@@ -6,10 +6,12 @@ import { NightTrack } from "../components/NightTrack";
 import { SimField } from "../components/SimField";
 import { StartingGrid, type Slot } from "../components/StartingGrid";
 import { ErrorState, Headshot, Loading, Page, SectionTitle, TeamStripe } from "../components/ui";
-import type { Overview, RaceDriver, RacePrediction, Season } from "../lib/api";
-import { argmax, longDate, pct, points, sessionTime, shortRaceName } from "../lib/format";
+import type { Overview, RaceDriver, RacePrediction, ScheduleRace, Season } from "../lib/api";
+import { argmax, dayMonth, longDate, pct, points, sessionTime, shortRaceName } from "../lib/format";
+import { tick, TOUCH, useMedia } from "../lib/media";
 import { gsap, reducedMotion, useGSAP } from "../lib/motion";
 import { useChampionship, useOverview, useRace, useSeason } from "../lib/queries";
+import { useTracks } from "../components/race/useTracks";
 import { raceStory } from "../lib/story";
 
 // below the fold, so it loads after the rest of the page
@@ -346,12 +348,20 @@ function LastRace({ o }: { o: Overview }) {
   );
 }
 
-/** The season as one ribbon: a slice per race in the winner's team colour, with a dot under it when
- *  the model's favourite won. Hover or focus a slice for the details; click it for the race. */
+/**
+ * The season as one ribbon: a slice per race in the winner's team colour, with a dot under it when the
+ * model's favourite won. With a mouse, hover or focus a slice for the details and click it for the race.
+ * On a phone a slice is far too thin to tap, so the ribbon becomes a scrubber instead: run a thumb along
+ * it and a row of race cards underneath follows, one card per race, big enough to read and to tap. The
+ * cards swipe too, and the ribbon follows them.
+ */
 function SeasonStrip({ season }: { season: Season }) {
   const rec = season.model_record;
   const races = season.races;
   const ref = useRef<HTMLElement>(null);
+  const deck = useRef<HTMLOListElement>(null);
+  const touch = useMedia(TOUCH);
+  const tracks = useTracks();
   const wins = new Map<string, { name: string; colour: string; wins: number }>();
   for (const r of races) {
     if (!r.winner) continue;
@@ -361,6 +371,64 @@ function SeasonStrip({ season }: { season: Season }) {
     wins.set(t.id, cur);
   }
   const teams = [...wins.values()].sort((a, b) => b.wins - a.wins);
+  // each card carries its circuit's outline
+  const shapes = useMemo(() => {
+    const out: Record<string, Shape> = {};
+    for (const r of races) {
+      const t = tracks.data?.[r.circuit_id];
+      if (t && !out[r.circuit_id]) out[r.circuit_id] = { d: `M${t.points.map(([x, y]) => `${x} ${y}`).join("L")}Z`, w: t.width, h: t.height };
+    }
+    return out;
+  }, [tracks.data, races]);
+
+  // on a phone, the race the cards are on: the next one, or else the last one run
+  const [sel, setSel] = useState(() => {
+    const next = races.findIndex((r) => r.status === "next");
+    return next >= 0 ? next : races.reduce((last, r, i) => (r.status === "completed" ? i : last), 0);
+  });
+  const selRef = useRef(sel);
+  const choose = (i: number) => {
+    if (i === selRef.current) return;
+    selRef.current = i;
+    setSel(i);
+    tick();
+  };
+  // bring a race's card to the middle of the row
+  const show = (i: number, smooth: boolean) => {
+    const row = deck.current;
+    const card = row?.children[i] as HTMLElement | undefined;
+    if (!row || !card) return;
+    row.scrollTo({ left: card.offsetLeft - (row.clientWidth - card.offsetWidth) / 2, behavior: smooth ? "smooth" : "auto" });
+  };
+  useLayoutEffect(() => {
+    if (touch) show(selRef.current, false);
+  }, [touch]);
+  // swiping the cards: whichever card is nearest the middle is the race the ribbon marks
+  const settle = useRef(0);
+  const onSwipe = () => {
+    cancelAnimationFrame(settle.current);
+    settle.current = requestAnimationFrame(() => {
+      const row = deck.current;
+      if (!row) return;
+      const mid = row.scrollLeft + row.clientWidth / 2;
+      let best = 0;
+      let gap = Infinity;
+      Array.from(row.children).forEach((c, i) => {
+        const card = c as HTMLElement;
+        const d = Math.abs(card.offsetLeft + card.offsetWidth / 2 - mid);
+        if (d < gap) [gap, best] = [d, i];
+      });
+      choose(best);
+    });
+  };
+  // running a thumb along the ribbon: the race under it comes up in the cards
+  const scrubbing = useRef(false);
+  const scrub = (e: React.PointerEvent<HTMLElement>, smooth: boolean) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    const i = Math.max(0, Math.min(races.length - 1, Math.floor(((e.clientX - box.left) / box.width) * races.length)));
+    choose(i);
+    show(i, smooth);
+  };
 
   // the slices rise in, left to right, the first time the section scrolls into view
   useGSAP(
@@ -390,9 +458,49 @@ function SeasonStrip({ season }: { season: Season }) {
         {season.season}, race by race
       </SectionTitle>
 
-      <ol className="mt-8 grid gap-[3px]" style={{ gridTemplateColumns: `repeat(${races.length}, minmax(0, 1fr))` }}>
+      <ol
+        aria-hidden={touch || undefined}
+        className="mt-8 grid gap-[3px]"
+        style={{ gridTemplateColumns: `repeat(${races.length}, minmax(0, 1fr))`, touchAction: touch ? "pan-y" : undefined }}
+        onPointerDown={(e) => {
+          if (!touch) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          scrubbing.current = true;
+          scrub(e, true);
+        }}
+        onPointerMove={(e) => touch && scrubbing.current && scrub(e, false)}
+        onPointerUp={() => (scrubbing.current = false)}
+        onPointerCancel={() => (scrubbing.current = false)}
+      >
         {races.map((r, i) => {
           const pick = r.model_pick;
+          const slice = (
+            <>
+              <span
+                data-slice
+                className={`block h-12 rounded-[3px] transition-[filter,translate,opacity] duration-200 md:h-14 ${
+                  r.winner ? "" : r.status === "next" ? "border-2 border-paint" : "border border-asphalt-750 bg-asphalt-850"
+                } ${touch ? (i === sel ? "-translate-y-1.5 brightness-110" : "opacity-50") : "group-hover:-translate-y-0.5 group-hover:brightness-110"}`}
+                style={r.winner ? { background: r.winner.team.colour } : undefined}
+              />
+              <span className="mt-2 hidden truncate text-center text-xs font-semibold tracking-wide text-asphalt-300 xl:block">
+                {r.winner?.code ?? " "}
+              </span>
+              <span aria-hidden="true" className="mt-2 flex h-2 justify-center">
+                {r.winner && pick && (
+                  <span className={`h-2 w-2 rounded-full ${pick.correct ? "bg-purple" : "border border-asphalt-500"}`} />
+                )}
+              </span>
+            </>
+          );
+          if (touch) {
+            return (
+              <li key={r.round} className="relative">
+                {slice}
+                {i === sel && <span aria-hidden="true" className="absolute inset-x-0 -bottom-2 mx-auto h-0.5 w-full rounded-full bg-paint" />}
+              </li>
+            );
+          }
           // the card opens towards the middle of the page, so it never hangs off either edge
           const third = (i + 0.5) / races.length;
           const place = third < 1 / 3 ? "left-0" : third > 2 / 3 ? "right-0" : "left-1/2 -translate-x-1/2";
@@ -406,21 +514,7 @@ function SeasonStrip({ season }: { season: Season }) {
                 aria-label={`Round ${r.round}, ${r.race_name}: ${said}`}
                 className="block rounded-[3px] outline-none focus-visible:ring-2 focus-visible:ring-paint focus-visible:ring-offset-4 focus-visible:ring-offset-asphalt-900"
               >
-                <span
-                  data-slice
-                  className={`block h-10 rounded-[3px] transition-[filter,translate] duration-150 group-hover:-translate-y-0.5 group-hover:brightness-110 md:h-14 ${
-                    r.winner ? "" : r.status === "next" ? "border-2 border-paint" : "border border-asphalt-750 bg-asphalt-850"
-                  }`}
-                  style={r.winner ? { background: r.winner.team.colour } : undefined}
-                />
-                <span className="mt-2 hidden truncate text-center text-xs font-semibold tracking-wide text-asphalt-300 xl:block">
-                  {r.winner?.code ?? " "}
-                </span>
-                <span aria-hidden="true" className="mt-2 flex h-2 justify-center">
-                  {r.winner && pick && (
-                    <span className={`h-2 w-2 rounded-full ${pick.correct ? "bg-purple" : "border border-asphalt-500"}`} />
-                  )}
-                </span>
+                {slice}
               </Link>
               <div
                 aria-hidden="true"
@@ -449,6 +543,14 @@ function SeasonStrip({ season }: { season: Season }) {
         })}
       </ol>
 
+      {touch && (
+        <ol ref={deck} onScroll={onSwipe} aria-label={`The ${season.season} races`} className="deck mt-7 flex snap-x snap-mandatory gap-3 overflow-x-auto py-1">
+          {races.map((r, i) => (
+            <RaceCard key={r.round} race={r} season={season.season} on={i === sel} shape={shapes[r.circuit_id]} />
+          ))}
+        </ol>
+      )}
+
       <div className="mt-6 flex flex-wrap items-center justify-between gap-x-10 gap-y-4 text-sm text-asphalt-300">
         <p className="flex flex-wrap items-center gap-x-5 gap-y-2">
           <span className="text-asphalt-400">Wins</span>
@@ -469,6 +571,82 @@ function SeasonStrip({ season }: { season: Season }) {
         </p>
       </div>
     </section>
+  );
+}
+
+interface Shape {
+  d: string;
+  w: number;
+  h: number;
+}
+
+/** One race, on a phone: where and when, who won it in their team's colours, and whether the model saw it coming. */
+function RaceCard({ race: r, season, on, shape }: { race: ScheduleRace; season: number; on: boolean; shape?: Shape }) {
+  const pick = r.model_pick;
+  const colour = r.winner?.team.colour;
+  const later = r.status === "upcoming";
+  const body = (
+    <>
+      <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1" style={{ background: colour ?? "var(--color-asphalt-750)" }} />
+      {shape && (
+        <svg aria-hidden="true" viewBox={`0 0 ${shape.w} ${shape.h}`} className="absolute right-4 top-6 h-20 w-28">
+          <path
+            d={shape.d}
+            fill="none"
+            stroke={colour ?? "var(--color-asphalt-500)"}
+            strokeWidth={2.5}
+            strokeLinejoin="round"
+            vectorEffect="non-scaling-stroke"
+            style={colour ? { filter: `drop-shadow(0 0 5px ${colour})` } : undefined}
+          />
+        </svg>
+      )}
+      <p className="text-sm text-asphalt-400">Round {r.round}</p>
+      <p className="display mt-1 max-w-[58%] text-2xl leading-none">{shortRaceName(r.race_name)}</p>
+      <p className="mt-2 text-sm text-asphalt-400">
+        {dayMonth(r.date)}
+        {r.has_sprint ? ", with a sprint" : ""}
+      </p>
+      {r.winner ? (
+        <>
+          <div className="mt-6 flex items-center gap-3">
+            <Headshot driver={r.winner} size={48} />
+            <div className="min-w-0">
+              <p className="truncate text-lg font-semibold leading-tight">{r.winner.name}</p>
+              <p className="mt-0.5 flex items-center gap-1.5 text-sm text-asphalt-400">
+                <TeamStripe colour={r.winner.team.colour} className="h-3" />
+                {r.winner.team.name}
+              </p>
+            </div>
+          </div>
+          {pick && (
+            <p className="mt-4 flex items-center gap-2 text-sm text-asphalt-300">
+              <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${pick.correct ? "bg-purple" : "border border-asphalt-500"}`} />
+              {pick.correct ? `The favourite won it: ${pick.code} at ${pct(pick.p_win)}` : `The favourite was ${pick.code} at ${pct(pick.p_win)}`}
+            </p>
+          )}
+        </>
+      ) : (
+        <p className="mt-6 text-lg font-semibold">{r.status === "next" ? "Next race" : "Odds come out in race week"}</p>
+      )}
+      {!later && (
+        <span className="mt-auto pt-5 text-sm font-semibold underline underline-offset-4">
+          {r.status === "completed" ? "See the race" : "See the prediction"}
+        </span>
+      )}
+    </>
+  );
+  const look = `panel relative flex h-full flex-col overflow-hidden p-5 transition-[opacity,scale] duration-300 ease-flag ${on ? "" : "scale-[0.94] opacity-45"}`;
+  return (
+    <li className="w-[var(--card)] shrink-0 snap-center">
+      {later ? (
+        <div className={look}>{body}</div>
+      ) : (
+        <Link to={r.status === "completed" ? `/race/${season}/${r.round}` : "/race"} className={look}>
+          {body}
+        </Link>
+      )}
+    </li>
   );
 }
 

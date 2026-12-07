@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 
-import { ScrollTrigger, scrollToTop, startLenis } from "../lib/motion";
+import { getLenis, ScrollTrigger, scrollToTop, startLenis } from "../lib/motion";
 import { useOverview } from "../lib/queries";
 import { Intro } from "./Intro";
 import { NextSession } from "./NextSession";
@@ -9,13 +9,13 @@ import { ThemeToggle } from "./ThemeToggle";
 import { Wordmark } from "./Wordmark";
 
 const LINKS = [
-  { to: "/race", label: "Race" },
-  { to: "/qualifying", label: "Qualifying" },
-  { to: "/grid-lab", label: "Grid Lab" },
-  { to: "/championship", label: "Championship" },
-  { to: "/simulator", label: "Simulator" },
-  { to: "/drivers", label: "Drivers" },
-  { to: "/how-it-works", label: "How it works" },
+  { to: "/race", label: "Race", note: "Who wins, and everyone's odds" },
+  { to: "/qualifying", label: "Qualifying", note: "Who takes pole" },
+  { to: "/grid-lab", label: "Grid Lab", note: "Line up your own grid" },
+  { to: "/championship", label: "Championship", note: "The title fight, round by round" },
+  { to: "/simulator", label: "Simulator", note: "Play out the rest of a season" },
+  { to: "/drivers", label: "Drivers", note: "Every driver's season in numbers" },
+  { to: "/how-it-works", label: "How it works", note: "Inside the model, and how often it's right" },
 ];
 
 export function Layout() {
@@ -40,6 +40,20 @@ export function Layout() {
       window.clearTimeout(t);
     };
   }, []);
+  useEffect(() => {
+    if (!open) return;
+    const lenis = getLenis();
+    lenis?.stop();
+    const html = document.documentElement;
+    html.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      lenis?.start();
+      html.style.overflow = "";
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
   useEffect(() => {
     setOpen(false);
     scrollToTop();
@@ -109,28 +123,33 @@ export function Layout() {
             </button>
           </div>
         </div>
-        {open && (
-          <nav id="mobile-nav" aria-label="Main" className="border-t border-asphalt-750 px-5 py-3 lg:hidden">
-            <div className="mb-3 md:hidden">
-              <NextSession />
-            </div>
-            <ul className="grid grid-cols-2 gap-1">
-              {LINKS.map((l) => (
-                <li key={l.to}>
-                  <NavLink
-                    to={l.to}
-                    className={({ isActive }) =>
-                      `block rounded-md px-3 py-2 ${isActive ? "bg-asphalt-800 text-paint" : "text-asphalt-300"}`
-                    }
-                  >
-                    {l.label}
-                  </NavLink>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        )}
       </header>
+      {open && (
+        // the phone menu: the whole screen under the header, each page coming out after the one before it,
+        // like cars leaving the pit lane; the page you're on is marked in timing purple
+        <nav id="mobile-nav" aria-label="Main" data-lenis-prevent className="menu-sheet fixed inset-x-0 bottom-0 top-16 z-30 overflow-y-auto overscroll-contain bg-asphalt-950 lg:hidden">
+          <ul className="wrap pt-3">
+            {LINKS.map((l, i) => (
+              <li key={l.to} className="menu-item" style={{ animationDelay: `${50 + i * 45}ms` }}>
+                <NavLink to={l.to} className="flex items-center gap-4 border-b border-asphalt-800 py-4">
+                  {({ isActive }) => (
+                    <>
+                      <span aria-hidden="true" className={`h-11 w-1 shrink-0 rounded-full ${isActive ? "glow-dot bg-purple" : "bg-asphalt-750"}`} />
+                      <span className="min-w-0">
+                        <span className={`display block text-[2rem] leading-none ${isActive ? "text-purple" : "text-paint"}`}>{l.label}</span>
+                        <span className="mt-1.5 block text-sm text-asphalt-400">{l.note}</span>
+                      </span>
+                    </>
+                  )}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+          <div className="wrap menu-item mt-8 pb-12" style={{ animationDelay: `${50 + LINKS.length * 45}ms` }}>
+            <NextSession />
+          </div>
+        </nav>
+      )}
 
       <main id="main" className="intro-page flex-1 overflow-x-clip">
         <Outlet />

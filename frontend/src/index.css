@@ -358,6 +358,38 @@
   text-shadow: 0 0 2rem color-mix(in srgb, var(--color-purple) 45%, transparent);
 }
 
+/* the phone menu: the sheet fades up and the pages come out one after another, leaning into the turn,
+   like cars leaving the pit lane */
+.menu-sheet {
+  animation: sheet-in 200ms ease-out;
+}
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+  }
+}
+.menu-item {
+  animation: menu-in 480ms var(--ease-flag) backwards;
+}
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateX(-2.5rem) skewX(-14deg);
+  }
+}
+
+/* a row of cards to swipe through on a phone: edge to edge, the one in the middle snapped to the centre
+   and its neighbours peeking in from the sides */
+.deck {
+  --card: min(78vw, 22rem);
+  margin-inline: calc(-1 * clamp(1.25rem, 3.2vw, 3.5rem));
+  padding-inline: calc((100vw - var(--card)) / 2);
+  scrollbar-width: none;
+}
+.deck::-webkit-scrollbar {
+  display: none;
+}
+
 /* the long-exposure camera drifts slowly round the circuit */
 @keyframes camera-drift {
   from {
