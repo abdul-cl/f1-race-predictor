@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 
 import Counter from "../components/bits/Counter";
@@ -7,9 +7,9 @@ import VariableProximity from "../components/bits/VariableProximity";
 import { StartingGrid, type Slot } from "../components/StartingGrid";
 import { ErrorState, Headshot, Loading, Page, SectionTitle, TeamStripe } from "../components/ui";
 import type { Overview, RacePrediction, Season } from "../lib/api";
-import { argmax, longDate, pct, sessionTime, shortRaceName } from "../lib/format";
+import { argmax, longDate, pct, points, sessionTime, shortRaceName } from "../lib/format";
 import { gsap, reducedMotion, useGSAP } from "../lib/motion";
-import { useOverview, useRace, useSeason } from "../lib/queries";
+import { useChampionship, useOverview, useRace, useSeason } from "../lib/queries";
 
 // below the fold, so it loads after the rest of the page
 const MiniRace = lazy(() => import("../components/race/MiniRace").then((m) => ({ default: m.MiniRace })));
@@ -27,7 +27,7 @@ export function Home() {
 
   return (
     <>
-      {next ? <Hero o={o} race={race.data} /> : <Page><p className="text-lg">No race scheduled yet.</p></Page>}
+      {next ? <Hero o={o} race={race.data} /> : <SeasonOver o={o} season={season.data} />}
       {race.data && <Ticker race={race.data} />}
       <Page className="space-y-20 pt-0 md:pt-0">
         <section className="pt-16">
@@ -46,7 +46,8 @@ export function Home() {
             <MiniRace defaultCircuit={next?.circuit_id} />
           </Suspense>
         </section>
-        {o.clinch && <Champion o={o} />}
+        {/* once the season is over, the top of the page is the champion's */}
+        {o.clinch && next && <Champion o={o} />}
         {o.last && <LastRace o={o} />}
         {season.data && <SeasonStrip season={season.data} />}
         {o.model && <TrackRecord o={o} />}
@@ -169,6 +170,143 @@ function Hero({ o, race }: { o: Overview; race?: RacePrediction }) {
             <Loading label="Running 20,000 races" />
           )}
         </div>
+      </div>
+    </section>
+  );
+}
+
+/** After the last race, until the next calendar is out: the champion, the season in numbers, and
+ *  the final standings parked on the grid (the champion on pole). */
+function SeasonOver({ o, season }: { o: Overview; season?: Season }) {
+  const champ = useChampionship(o.season);
+  const heroRef = useRef<HTMLElement>(null);
+  const standings = champ.data?.standings.drivers ?? [];
+  const [leader, second] = standings;
+  const team = champ.data?.standings.constructors[0];
+  const champion = o.clinch?.champion ?? leader;
+  const title = o.clinch;
+  const rounds = champ.data?.rounds_done ?? 0;
+  const winners = new Set((season?.races ?? []).flatMap((r) => (r.winner ? [r.winner.driver_id] : []))).size;
+  const record = season?.model_record;
+  const slots: Slot[] = standings.map((d, i) => ({ driver: d, valueLabel: points(d.points), best: i === 0 }));
+
+  // The cars roll onto the grid once per visit (index.css stills it for "reduce motion").
+  const [animate] = useState(() => !sessionStorage.getItem("gc-final"));
+  useEffect(() => {
+    if (slots.length) sessionStorage.setItem("gc-final", "1");
+  }, [slots.length]);
+
+  if (champ.data && !rounds) {
+    return (
+      <section className="border-b border-asphalt-750">
+        <div className="wrap pb-16 pt-12 md:pt-16">
+          <h1 className="display text-5xl sm:text-6xl">The {o.season} season starts soon</h1>
+          <p className="mt-4 max-w-2xl text-lg text-asphalt-300">
+            Odds go up as soon as the first race is on the calendar. Until then, replay a past season in the simulator.
+          </p>
+          <Link to="/simulator" className="btn btn-primary mt-8">Replay a season</Link>
+        </div>
+      </section>
+    );
+  }
+
+  const spare = title?.races_to_spare ?? 0;
+  const facts: Array<{ label: string; value: string; note?: string }> = [
+    { label: "Races", value: rounds ? String(rounds) : "" },
+    { label: "Different winners", value: winners ? String(winners) : "" },
+    { label: "Title decided", value: title?.clinched_at ? shortRaceName(title.clinched_at) : "",
+      note: spare > 0 ? `${spare} ${spare === 1 ? "race" : "races"} early` : "At the final round" },
+    { label: "Champion's podiums", value: leader && rounds ? `${leader.podiums} of ${rounds}` : "" },
+    { label: "Constructors' champion", value: team?.name ?? "" },
+    { label: "Model's favourite won", value: record ? `${record.called} of ${record.races} races` : "" },
+  ];
+  const TOP = 10; // the rest are a click away on the championship page
+
+  return (
+    <section ref={heroRef} className="border-b border-asphalt-750">
+      <div className="wrap grid gap-12 pb-16 pt-12 md:pt-16 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
+        <div>
+          <p className="text-asphalt-300">{rounds ? `All ${rounds} rounds of ${o.season} are done` : `The ${o.season} season is over`}</p>
+          {champion ? (
+            <>
+              <h1 className="display mt-3 text-5xl sm:text-6xl xl:text-7xl">
+                <VariableProximity
+                  label={champion.name}
+                  containerRef={heroRef}
+                  radius={130}
+                  falloff="gaussian"
+                  fromFontVariationSettings="'wdth' 112, 'wght' 760"
+                  toFontVariationSettings="'wdth' 125, 'wght' 900"
+                />
+              </h1>
+              <p className="mt-4 flex items-center gap-3 text-lg text-asphalt-300">
+                <TeamStripe colour={champion.team.colour} className="h-5" />
+                {o.season} world champion with {champion.team.name}
+              </p>
+            </>
+          ) : (
+            <div className="mt-3 h-24 max-w-xl rounded bg-asphalt-850" />
+          )}
+
+          {leader && second ? (
+            <p className="mt-10 max-w-xl text-2xl font-semibold leading-snug md:text-[1.75rem]">
+              {leader.wins} {leader.wins === 1 ? "win" : "wins"} from {rounds} races, and {points(leader.points - second.points)}{" "}
+              points clear of {second.name} by the end.
+            </p>
+          ) : (
+            <div className="mt-10 h-16 max-w-xl rounded bg-asphalt-850" />
+          )}
+          <p className="mt-4 max-w-xl text-asphalt-300">
+            {team && champion
+              ? team.id === champion.team.id
+                ? `${team.name} took the constructors' title too. `
+                : `${team.name} won the constructors' title. `
+              : ""}
+            Odds for {o.season + 1} go up as soon as its first race is on the calendar.
+          </p>
+
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link to="/simulator" className="btn btn-primary">Replay a season</Link>
+            <Link to="/grid-lab" className="btn btn-ghost">Set your own grid</Link>
+          </div>
+        </div>
+
+        <div>
+          <div className="mb-4 flex items-center justify-between text-base text-asphalt-400">
+            <span className="flex items-center gap-3">
+              Final standings
+              {/* the chequered flag, where race week has the start lights */}
+              <span
+                aria-hidden="true"
+                className="h-3 w-6 rounded-[2px] ring-1 ring-paint/25"
+                style={{ background: "repeating-conic-gradient(var(--color-paint) 0 25%, transparent 0 50%) 0 0 / 6px 6px" }}
+              />
+            </span>
+            <span>Points</span>
+          </div>
+          {slots.length ? (
+            <StartingGrid slots={slots.slice(0, TOP)} animate={animate} label={`Final ${o.season} drivers' standings, top ${TOP}, with points`} />
+          ) : champ.error ? (
+            <ErrorState error={champ.error} onRetry={() => champ.refetch()} />
+          ) : (
+            <Loading label="Adding up the points" />
+          )}
+          {standings.length > TOP && (
+            <Link to="/championship" className="mt-5 inline-block text-asphalt-300 underline underline-offset-4 hover:text-paint">
+              See all {standings.length} drivers in the final standings
+            </Link>
+          )}
+        </div>
+
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-6 border-t border-asphalt-750 pt-8 sm:grid-cols-3 lg:col-span-2 xl:grid-cols-6">
+          {facts.filter((f) => f.value).map((f) => (
+            <div key={f.label}>
+              <dt className="text-asphalt-400">{f.label}</dt>
+              <dd className="tnum mt-1 text-xl font-semibold">{f.value}</dd>
+              {f.note && <dd className="text-sm text-asphalt-400">{f.note}</dd>}
+            </div>
+          ))}
+        </dl>
       </div>
     </section>
   );
