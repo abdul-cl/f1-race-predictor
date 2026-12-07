@@ -70,8 +70,7 @@ export function QualiPage() {
 }
 
 function modeText(d: QualiPrediction) {
-  if (d.mode === "completed")
-    return "These are the model's odds from before the session, from a version that never saw this season.";
+  if (d.mode === "completed") return d.model.note ? `${d.model.note}.` : "These are the model's odds from before the session.";
   if (d.mode === "practice")
     return `Includes this weekend's practice pace (${(d.practice_sessions ?? []).map((s) => s.toUpperCase()).join(", ")}). Practice times are a strong clue, but teams hide their pace, so the model weighs them against recent form.`;
   return "No practice has run yet, so this rests on recent qualifying form, the car's pace, and each driver's record at this circuit. It sharpens after each practice session.";

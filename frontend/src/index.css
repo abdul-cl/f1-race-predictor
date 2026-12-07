@@ -288,7 +288,9 @@
   visibility: visible;
   animation: streak-pass 700ms cubic-bezier(0.55, 0, 1, 0.45) both;
 }
-/* the new page comes up from just behind the streak */
+/* The new page comes up from just behind the streak. "backwards", not "both": a transform left on the
+   page after the animation (even an identity one) would make every pinned, fixed-position section on
+   it scroll away with the page instead of holding still. */
 @keyframes page-in {
   from {
     opacity: 0;
@@ -300,11 +302,61 @@
   }
 }
 .page-in {
-  animation: page-in 550ms var(--ease-flag) 180ms both;
+  animation: page-in 550ms var(--ease-flag) 180ms backwards;
 }
 :root[data-theme="light"] .streak {
   mix-blend-mode: multiply;
   background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-purple) 35%, transparent) 50%, transparent);
+}
+
+/* The title reveal: as the last letter lands on the timing board, a burst of the team's colour goes
+   off behind it, the board lights up in that colour, and a chequered flag is drawn underneath. */
+@keyframes title-burst {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+}
+.title-burst {
+  animation: title-burst 1.4s var(--ease-flag) both;
+}
+@keyframes title-glow {
+  to {
+    filter: drop-shadow(0 0 1.8rem color-mix(in srgb, var(--title-glow) 80%, transparent));
+  }
+}
+.title-board {
+  animation: title-glow 0.9s ease-out both;
+}
+@keyframes chequer-sweep {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+.chequer-sweep {
+  background: repeating-conic-gradient(var(--color-paint) 0 25%, transparent 0 50%) 0 0 / 10px 10px;
+  opacity: 0.85;
+  animation: chequer-sweep 0.9s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+/* the first-visit intro: the start lights on their gantry */
+.intro-lamp {
+  width: clamp(26px, 5vw, 58px);
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  background: #2a0b0a;
+  box-shadow: inset 0 -6px 12px rgba(0, 0, 0, 0.6);
 }
 
 /* the long-exposure camera drifts slowly round the circuit */
