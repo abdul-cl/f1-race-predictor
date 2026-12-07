@@ -20,9 +20,10 @@ export function Home() {
   const race = useRace(next?.season, next?.round);
   const season = useSeason(overview.data?.season);
 
-  if (overview.isLoading) return <Page><Loading label="Loading the next race" /></Page>;
   if (overview.error) return <Page><ErrorState error={overview.error} onRetry={() => overview.refetch()} /></Page>;
-  const o = overview.data!;
+  // Not loading and no error doesn't mean there's data: a retry waits while the tab is in the background.
+  const o = overview.data;
+  if (!o) return <Page><Loading label="Loading the next race" /></Page>;
 
   return (
     <>

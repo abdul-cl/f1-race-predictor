@@ -1,5 +1,7 @@
 """The NumPy forward pass (used to serve) must match PyTorch (used to train)."""
 
+import json
+
 import numpy as np
 import pytest
 import torch
@@ -92,3 +94,19 @@ def test_live_models_have_numpy_twins():
         X = np.random.default_rng(3).normal(size=(20, len(t.features))).astype(np.float32) * 0.5 + t.mean
         ids = list(t.driver_index)[:20]
         np.testing.assert_allclose(n.predict(X, ids).win, t.predict(X, ids).win, atol=2e-4)
+
+
+def test_live_models_match_the_code():
+    """The API loads these files when it starts. A metrics file that isn't valid JSON (a merge left
+    half done) or a live model trained on other inputs takes the whole site down."""
+    from app import config
+
+    metrics = config.MODELS_DIR / "metrics.json"
+    if not metrics.exists():
+        pytest.skip("no trained models in this checkout")
+    json.loads(metrics.read_text())
+    for task in ("quali", "race", "race_pre"):
+        npz = config.MODELS_DIR / f"{task}.npz"
+        if npz.exists():
+            assert NumpyEnsemble.load(npz).features == TASK_FEATURES[task], (
+                f"the live {task} model was trained on other inputs: python -m app.cli train --live-only --only {task}")

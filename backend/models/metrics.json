@@ -479,15 +479,9 @@
      2026,
      23
     ],
-<<<<<<< Updated upstream
     "events": 352,
-    "temperature": 0.9000000000000004,
-    "win_temperature": 1.0000000000000004,
-=======
-    "events": 351,
     "temperature": 0.9500000000000004,
-    "win_temperature": 0.9500000000000004,
->>>>>>> Stashed changes
+    "win_temperature": 1.0000000000000004,
     "seeds": 5,
     "params": 13336
    }

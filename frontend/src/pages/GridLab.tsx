@@ -79,9 +79,9 @@ export function GridLab() {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
-  if (opts.isLoading) return <Page><Loading /></Page>;
   if (opts.error) return <Page><ErrorState error={opts.error} onRetry={() => opts.refetch()} /></Page>;
-  const o = opts.data!;
+  const o = opts.data; // can be missing while a retry waits in a background tab
+  if (!o) return <Page><Loading /></Page>;
 
   const onDragEnd = (e: DragEndEvent) => {
     if (!e.over || e.active.id === e.over.id) return;
