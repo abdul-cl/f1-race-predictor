@@ -313,45 +313,36 @@
   background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-purple) 35%, transparent) 50%, transparent);
 }
 
-/* The title reveal: as the last letter lands on the timing board, a burst of the team's colour goes
-   off behind it, the board lights up in that colour, and a chequered flag is drawn underneath. */
-@keyframes title-burst {
+/* A champion's name written in light (see LitName): unlit, it's a faint outline; as the comet passes
+   under a letter it flashes white, then cools to the paint colour with a glow in the team's colour. */
+.lit-letter {
+  color: transparent;
+  -webkit-text-stroke: 1px color-mix(in srgb, var(--color-paint) 26%, transparent);
+}
+.lit-letter.lit {
+  animation: ignite 1.1s var(--ease-flag) forwards;
+}
+.lit-letter.on {
+  color: var(--color-paint);
+  -webkit-text-stroke-color: transparent;
+  text-shadow: 0 0 0.45em color-mix(in srgb, var(--team) 55%, transparent);
+}
+@keyframes ignite {
   0% {
-    opacity: 0;
-    transform: scale(0.6);
-  }
-  35% {
-    opacity: 1;
-    transform: scale(1.12);
+    color: #ffffff;
+    -webkit-text-stroke-color: transparent;
+    text-shadow: 0 0 0.12em #ffffff, 0 0 0.4em var(--team), 0 0 0.9em var(--team);
   }
   100% {
-    opacity: 0.55;
-    transform: scale(1);
+    color: var(--color-paint);
+    -webkit-text-stroke-color: transparent;
+    text-shadow: 0 0 0.45em color-mix(in srgb, var(--team) 55%, transparent);
   }
 }
-.title-burst {
-  animation: title-burst 1.4s var(--ease-flag) both;
-}
-@keyframes title-glow {
-  to {
-    filter: drop-shadow(0 0 1.8rem color-mix(in srgb, var(--title-glow) 80%, transparent));
-  }
-}
-.title-board {
-  animation: title-glow 0.9s ease-out both;
-}
-@keyframes chequer-sweep {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    clip-path: inset(0 0 0 0);
-  }
-}
-.chequer-sweep {
+/* the chequered flag that falls along the line once a title is decided */
+.chequer {
   background: repeating-conic-gradient(var(--color-paint) 0 25%, transparent 0 50%) 0 0 / 10px 10px;
   opacity: 0.85;
-  animation: chequer-sweep 0.9s cubic-bezier(0.65, 0, 0.35, 1) both;
 }
 
 /* the first-visit intro: its two lines of type, which come and go over the light */

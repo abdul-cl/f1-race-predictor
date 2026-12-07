@@ -1,15 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
-import SplitFlapText from "../components/bits/SplitFlapText";
 import { Headline } from "../components/Headline";
+import { LitName } from "../components/LitName";
 import { LineChart, SERIES } from "../components/LineChart";
 import { SimField } from "../components/SimField";
 import { DriverTag, ErrorState, Loading, Page, ProbBar, SectionTitle, Select, TeamStripe } from "../components/ui";
 import type { Championship as Champ, DriverCard, StandingDriver } from "../lib/api";
 import { points, shortRaceName } from "../lib/format";
-import { tick, TOUCH, useMedia } from "../lib/media";
-import { reducedMotion } from "../lib/motion";
+import { TOUCH, useMedia } from "../lib/media";
+import { useTowerIn } from "../lib/motion";
 import { useChampionship, useSeason, useSeasons } from "../lib/queries";
 import { inHundred } from "../lib/story";
 
@@ -26,6 +26,7 @@ export function Championship() {
   const isCurrent = season === seasons.data?.current;
   const raceNames = Object.fromEntries((sched.data?.races ?? []).map((r) => [r.round, shortRaceName(r.race_name)]));
   const told = c ? tellTitle(c, isCurrent) : null;
+  const team = c ? tellTeam(c, isCurrent, told?.who?.team.id) : null;
 
   return (
     <Page>
@@ -38,13 +39,40 @@ export function Championship() {
           {told?.who ? (
             <>
               <h1 className="sr-only">{told.headline}</h1>
-              <TitleReveal key={`${c?.season}-${told.who.driver_id}`} who={told.who} decided={!!c?.clinch.drivers} />
-              <Headline as="h2" className="display mt-6 text-3xl text-asphalt-300 sm:text-5xl xl:text-6xl">{told.rest ?? ""}</Headline>
+              <div className="mt-5">
+                <LitName
+                  key={`${c?.season}-${told.who.driver_id}`}
+                  text={told.who.family_name}
+                  colour={told.who.team.colour}
+                  label={`Light up ${told.who.family_name}'s name again`}
+                  className="text-[clamp(2.75rem,14vw,7.5rem)]"
+                  delay={0.2}
+                  duration={1.05}
+                  chequer={!!c?.clinch.drivers}
+                />
+              </div>
+              <Headline as="h2" delay={1.05} className="display mt-6 text-3xl text-asphalt-300 sm:text-5xl xl:text-6xl">{told.rest ?? ""}</Headline>
             </>
           ) : (
             <Headline className="display mt-4 text-4xl sm:text-6xl xl:text-7xl">{told?.headline ?? " "}</Headline>
           )}
           {told?.sub && <p className="mt-6 max-w-3xl text-xl leading-snug text-asphalt-300 md:text-2xl">{told.sub}</p>}
+          {/* the constructors' champion, in the same light, just after */}
+          {team && (
+            <div className="mt-10">
+              <LitName
+                key={`${c?.season}-${team.id}`}
+                text={team.name}
+                colour={team.colour}
+                label={`Light up ${team.name} again`}
+                className="text-[clamp(1.9rem,7vw,3.75rem)]"
+                delay={told?.who ? 1.6 : 0.3}
+                duration={0.8}
+                thin
+              />
+              <p className="mt-4 max-w-3xl text-lg leading-snug text-asphalt-300 md:text-xl">{team.line}</p>
+            </div>
+          )}
         </div>
         <div className="order-first shrink-0 lg:order-last">
           <Select label="Season" value={season} onChange={(v) => navigate(`/championship/${v}`)}>
@@ -67,65 +95,6 @@ export function Championship() {
         </div>
       )}
     </Page>
-  );
-}
-
-/**
- * The title, revealed the way the screens at the track show a name: the surname clatters onto a timing
- * board letter by letter, then lights up in the team's colour with a burst of light behind it (and a
- * chequered flag under it once the title is decided). Whoever it is comes from the data: the champion,
- * or while it's still open, the driver who wins it most often in the simulations. With "reduce motion"
- * the board shows the name straight away.
- */
-function TitleReveal({ who, decided }: { who: DriverCard; decided: boolean }) {
-  const surname = who.family_name.toUpperCase();
-  const colour = who.team.colour;
-  const still = reducedMotion();
-  const FLIPS = 9;
-  const landed = still ? 0 : Math.round((surname.length - 1) * 60 + FLIPS * 120 + 120); // ms until the last letter lands
-  // tap the board and it flips again, burst, flag and all
-  const [run, setRun] = useState(0);
-  const board = (
-    <div key={run} aria-hidden="true" className="relative isolate inline-block">
-      <div
-        className="title-burst absolute -inset-x-[12%] -inset-y-[45%] -z-10 rounded-full"
-        style={{ background: `radial-gradient(closest-side, color-mix(in srgb, ${colour} 75%, transparent), transparent)`, animationDelay: `${landed}ms` }}
-      />
-      <SplitFlapText
-        text={surname}
-        loop={false}
-        padTo={0}
-        charset="alpha"
-        flipsPerChar={FLIPS}
-        stagger={0.06}
-        intro={!still}
-        depth={0.8}
-        glare={0.25}
-        fontSize="clamp(24px, 7.4vw, 8rem)"
-        gap={6}
-        tileRadius={8}
-        tileColor="#101216"
-        textColor="#f6f5ef"
-        className="title-board"
-        style={{ fontFamily: "inherit", ["--title-glow" as string]: colour, animationDelay: `${landed}ms` }}
-      />
-      {decided && <div className="chequer-sweep mt-4 h-2.5" style={{ animationDelay: `${landed + 150}ms` }} />}
-    </div>
-  );
-  if (still) return <div className="mt-5">{board}</div>;
-  return (
-    <button
-      type="button"
-      title="Flip it again"
-      aria-label={`Flip the name board again: ${who.family_name}`}
-      className="mt-5 block cursor-pointer rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-paint focus-visible:ring-offset-4 focus-visible:ring-offset-asphalt-900"
-      onClick={() => {
-        tick();
-        setRun((n) => n + 1);
-      }}
-    >
-      {board}
-    </button>
   );
 }
 
@@ -161,6 +130,33 @@ function tellTitle(c: Champ, isCurrent: boolean): { headline: string; sub: strin
     who: lead,
     rest,
   };
+}
+
+/** The constructors' title in a sentence: who won it and where it was sealed, or while it's open, who
+ *  wins it most often in the simulations (or who leads, when there are no simulations). */
+function tellTeam(c: Champ, isCurrent: boolean, driversTeam?: string): { id: string; name: string; colour: string; line: string } | null {
+  const teams = c.standings.constructors;
+  const [first, second] = teams;
+  if (!first) return null;
+  const left = c.rounds_total - c.rounds_done;
+  const k = c.clinch.constructors;
+  if (k) {
+    const t = teams.find((x) => x.id === k.winner) ?? first;
+    const too = driversTeam === t.id ? " too" : "";
+    const sealed =
+      k.races_to_spare > 0
+        ? `sealed at the ${k.clinched_at} with ${k.races_to_spare} ${k.races_to_spare === 1 ? "race" : "races"} to spare`
+        : `settled at the final round, the ${k.clinched_at}`;
+    const after = left === 0 && second ? ` They finished ${points(first.points - second.points)} points ahead of ${second.name}.` : "";
+    return { ...t, line: `${t.name} ${isCurrent && left > 0 ? "have won" : "took"} the constructors' title${too}, ${sealed}.${after}` };
+  }
+  const odds = c.live_odds?.constructors;
+  if (odds?.length) {
+    const lead = odds[0];
+    const t = teams.find((x) => x.id === lead.id) ?? lead;
+    return { id: t.id, name: t.name, colour: t.colour, line: `${t.name} win the constructors' title ${inHundred(odds.map((x) => x.p_title))[0]} times in 100.` };
+  }
+  return { ...first, line: second ? `${first.name} lead the constructors' standings by ${points(first.points - second.points)} points.` : "" };
 }
 
 /** The title is mathematically decided: predictions are closed, the simulator is open. */
@@ -203,8 +199,10 @@ function LiveOdds({ c }: { c: Champ }) {
 }
 
 function DriverStandings({ c }: { c: Champ }) {
+  const tower = useRef<HTMLElement>(null);
+  useTowerIn(tower, "tbody > tr", [c.season]);
   return (
-    <section>
+    <section ref={tower}>
       <SectionTitle note={`After ${c.rounds_done} of ${c.rounds_total} rounds.`}>Drivers</SectionTitle>
       <table className="w-full text-left">
         <thead>
@@ -234,8 +232,10 @@ function DriverStandings({ c }: { c: Champ }) {
 
 function TeamStandings({ c }: { c: Champ }) {
   const max = Math.max(1, ...c.standings.constructors.map((t) => t.points));
+  const tower = useRef<HTMLElement>(null);
+  useTowerIn(tower, "ol > li", [c.season]);
   return (
-    <section>
+    <section ref={tower}>
       <SectionTitle note={c.clinch.constructors ? "Decided." : undefined}>Constructors</SectionTitle>
       <ol className="space-y-3">
         {c.standings.constructors.map((t, i) => (

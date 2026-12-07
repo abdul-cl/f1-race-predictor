@@ -1,8 +1,9 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import type { DriverCard } from "../lib/api";
 import { ApiError } from "../lib/api";
 import { tick } from "../lib/media";
+import { onceOnScreen, reducedMotion } from "../lib/motion";
 
 // ------------------------------------------------------------- page shell
 
@@ -123,13 +124,24 @@ export function Chevron({ open }: { open: boolean }) {
   );
 }
 
+/**
+ * A chance as a bar. It fills from empty the first time it comes on screen, like a rev counter, and
+ * glides to any new value after that (moving a car in the Grid Lab, say).
+ */
 export function ProbBar({ value, best = false, max = 1, className = "" }: { value: number; best?: boolean; max?: number; className?: string }) {
+  const fill = useRef<HTMLSpanElement>(null);
+  const [shown, setShown] = useState(reducedMotion);
+  useEffect(() => {
+    if (shown || !fill.current) return;
+    return onceOnScreen(fill.current, () => setShown(true));
+  }, [shown]);
   const w = Math.max(0, Math.min(1, value / max)) * 100;
   return (
     <span aria-hidden="true" className={`relative block h-1.5 w-full rounded-full bg-asphalt-750 ${className}`}>
       <span
-        className="absolute inset-y-0 left-0 rounded-r-full"
-        style={{ width: `${w}%`, background: best ? "var(--color-purple)" : "color-mix(in srgb, var(--color-paint) 62%, transparent)" }}
+        ref={fill}
+        className="absolute inset-y-0 left-0 rounded-r-full transition-[width] duration-700 ease-flag"
+        style={{ width: shown ? `${w}%` : "0%", background: best ? "var(--color-purple)" : "color-mix(in srgb, var(--color-paint) 62%, transparent)" }}
       />
     </span>
   );

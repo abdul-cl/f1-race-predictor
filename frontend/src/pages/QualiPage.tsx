@@ -1,4 +1,4 @@
-import { Fragment, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 
 import { Headline } from "../components/Headline";
@@ -9,6 +9,7 @@ import { Chevron, DriverTag, ErrorState, Loading, Page, ProbBar, RowStats, Secti
 import type { QualiDriver, QualiPrediction } from "../lib/api";
 import { argmax, longDate, num, pct } from "../lib/format";
 import { NARROW, useMedia } from "../lib/media";
+import { useTowerIn } from "../lib/motion";
 import { useOverview, useQuali } from "../lib/queries";
 import { qualiStory } from "../lib/story";
 
@@ -87,10 +88,12 @@ function QualiTable({ q }: { q: QualiPrediction }) {
   // a phone shows pole and the result, and a tap on a driver opens the rest
   const compact = useMedia(NARROW);
   const [open, setOpen] = useState<string | null>(null);
+  const tower = useRef<HTMLDivElement>(null);
+  useTowerIn(tower, "tbody > tr", [q.season, q.round]);
   const cols = 5 + (hasFp ? 1 : 0) + 1 + (done ? 1 : 0);
 
   return (
-    <div className="overflow-x-auto">
+    <div ref={tower} className="overflow-x-auto">
       <table className="w-full border-separate border-spacing-0 text-left sm:min-w-[600px]">
         <caption className="sr-only">Predicted qualifying for the {q.race_name}</caption>
         <thead>

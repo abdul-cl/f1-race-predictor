@@ -10,7 +10,18 @@ import { gsap, reducedMotion, SplitText, useGSAP } from "../lib/motion";
  * The words sit in an inner span keyed by the text: splitting rewrites that span's insides, so when the
  * text changes React swaps in a fresh span instead of editing a text node the split has replaced.
  */
-export function Headline({ children, as: Tag = "h1", className = "" }: { children: string; as?: "h1" | "h2"; className?: string }) {
+export function Headline({
+  children,
+  as: Tag = "h1",
+  className = "",
+  delay = 0,
+}: {
+  children: string;
+  as?: "h1" | "h2";
+  className?: string;
+  /** seconds to wait before the words come in, when something else on the page goes first */
+  delay?: number;
+}) {
   const ref = useRef<HTMLSpanElement>(null);
   useGSAP(
     () => {
@@ -27,6 +38,7 @@ export function Headline({ children, as: Tag = "h1", className = "" }: { childre
             duration: 0.85,
             ease: "power4.out",
             stagger: 0.05,
+            delay,
           });
           // while the first-visit intro plays over the page, hold the words back until it clears
           if (document.documentElement.dataset.intro === "playing") {
@@ -38,7 +50,7 @@ export function Headline({ children, as: Tag = "h1", className = "" }: { childre
       });
       return () => split.revert();
     },
-    { dependencies: [children], revertOnUpdate: true },
+    { dependencies: [children, delay], revertOnUpdate: true },
   );
   return (
     <Tag className={className}>

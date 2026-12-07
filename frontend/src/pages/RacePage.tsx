@@ -1,4 +1,4 @@
-import { Fragment, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import { Headline } from "../components/Headline";
@@ -11,6 +11,7 @@ import { Chevron, DriverTag, ErrorState, Loading, Page, ProbBar, RowStats, Secti
 import type { RaceDriver, RacePrediction } from "../lib/api";
 import { argmax, longDate, num, pct } from "../lib/format";
 import { NARROW, useMedia } from "../lib/media";
+import { useTowerIn } from "../lib/motion";
 import { useOverview, useRace } from "../lib/queries";
 import { raceStory } from "../lib/story";
 
@@ -104,6 +105,8 @@ function RaceTable({ r }: { r: RacePrediction }) {
   const [open, setOpen] = useState<string | null>(null);
   // a phone shows the numbers that matter most, and a tap on a driver opens the rest
   const compact = useMedia(NARROW);
+  const tower = useRef<HTMLDivElement>(null);
+  useTowerIn(tower, "tbody > tr", [r.season, r.round]);
   const d = r.drivers;
   const best = {
     win: argmax(d.map((x) => x.p_win)),
@@ -117,7 +120,7 @@ function RaceTable({ r }: { r: RacePrediction }) {
   const cols = done ? 9 : 8;
 
   return (
-    <div className="overflow-x-auto">
+    <div ref={tower} className="overflow-x-auto">
       <table className="w-full border-separate border-spacing-0 text-left sm:min-w-[640px]">
         <caption className="sr-only">Predicted result for the {r.race_name}, sorted by chance to win</caption>
         <thead>
