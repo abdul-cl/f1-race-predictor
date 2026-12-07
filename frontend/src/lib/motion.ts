@@ -7,13 +7,14 @@ import { gsap } from "gsap";
 import { DrawSVGPlugin } from "gsap/DrawSVGPlugin";
 import { Flip } from "gsap/Flip";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { SplitText } from "gsap/SplitText";
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";
 import { useEffect, useState } from "react";
 
-gsap.registerPlugin(ScrollTrigger, Flip, DrawSVGPlugin, useGSAP);
+gsap.registerPlugin(ScrollTrigger, Flip, DrawSVGPlugin, SplitText, useGSAP);
 
-export { DrawSVGPlugin, Flip, gsap, ScrollTrigger, useGSAP };
+export { DrawSVGPlugin, Flip, gsap, ScrollTrigger, SplitText, useGSAP };
 
 const QUERY = "(prefers-reduced-motion: reduce)";
 

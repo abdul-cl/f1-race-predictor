@@ -1,5 +1,6 @@
 import { useNavigate, useParams } from "react-router";
 
+import { Headline } from "../components/Headline";
 import { ErrorState, Headshot, Loading, Page, Select, TeamStripe } from "../components/ui";
 import type { DriverSeason } from "../lib/api";
 import { num, ordinal, points } from "../lib/format";
@@ -34,9 +35,9 @@ export function Drivers() {
       <header className="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between">
         <div className="max-w-4xl">
           <p className="text-lg text-asphalt-300">{power ? "The model's pecking order right now" : `The ${season} championship's top three`}</p>
-          <h1 className="display mt-4 text-4xl sm:text-6xl xl:text-7xl">
+          <Headline className="display mt-4 text-4xl sm:text-6xl xl:text-7xl">
             {top3.length ? top3.map((d) => d.family_name).join(", then ") : `${season} drivers`}
-          </h1>
+          </Headline>
           <p className="mt-6 max-w-3xl text-xl leading-snug text-asphalt-300 md:text-2xl">
             {power
               ? "Ranked by the model's prediction for an average circuit. Below, everyone's season in numbers."

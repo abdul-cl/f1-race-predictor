@@ -1,5 +1,6 @@
 import { useNavigate, useParams } from "react-router";
 
+import { Headline } from "../components/Headline";
 import { Heatmap } from "../components/Heatmap";
 import { RacePicker } from "../components/RacePicker";
 import { SimField } from "../components/SimField";
@@ -30,7 +31,7 @@ export function QualiPage() {
           <p className="text-lg text-asphalt-300">
             {d ? <>{d.race_name} qualifying. {longDate(d.sessions?.quali ?? d.date)}.</> : "Qualifying prediction"}
           </p>
-          <h1 className="display mt-4 text-4xl sm:text-6xl xl:text-7xl">{story?.headline || " "}</h1>
+          <Headline className="display mt-4 text-4xl sm:text-6xl xl:text-7xl">{story?.headline || " "}</Headline>
           {story?.sub && <p className="mt-6 max-w-3xl text-xl leading-snug text-asphalt-300 md:text-2xl">{story.sub}</p>}
           {d && <p className="mt-4 max-w-3xl text-asphalt-400">{modeText(d)}</p>}
         </div>

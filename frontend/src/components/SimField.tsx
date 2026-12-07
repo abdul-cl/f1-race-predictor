@@ -138,9 +138,10 @@ function Piles({ piles, run, animate, won, className }: { piles: Pile[]; run: bo
                 return (
                   <span
                     key={i}
-                    className={`size-[var(--dot)] rounded-full ${run ? (animate ? "dot-in" : "") : "opacity-0"} ${hollow ? "border-2" : ""}`}
+                    className={`size-[var(--dot)] rounded-full ${run ? (animate ? "dot-in" : "") : "opacity-0"} ${hollow ? "border-2" : "glow-dot"}`}
                     style={{
-                      background: hollow ? undefined : p.colour,
+                      color: p.colour,
+                      background: hollow ? undefined : "currentColor",
                       borderColor: hollow ? p.colour : undefined,
                       animationDelay: run && animate ? `${delay}ms` : undefined,
                     }}
